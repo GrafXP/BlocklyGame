@@ -1,21 +1,25 @@
 import { display, formatList, t } from "../i18n/index.js";
 import { DEFAULT_TREATMENT } from "../blockly/treatments.js";
 import { toolboxFor } from "../blockly/toolboxes.js";
+import { readWorkspace } from "../programming/adapter.js";
 import { isChanged, latest, programDoc, resetDraft, sameBlocks, setDraft } from "../programming/programs.js";
 import { programOf } from "../programming/runtime.js";
+import { blockChip } from "./chips.js";
 import { esc } from "./dom.js";
+import { blockFacts, createExplainer } from "./explain.js";
 import { icon, iconButton } from "./icons.js";
 import { identityMark } from "./inspector.js";
 import { marksFor } from "./marks.js";
 import { createWarnings } from "./problems.js";
 import { createHistory } from "./history.js";
-import { applyProgram, checkProgram, currentGame, currentLibrary, libraryChanged, programContext, rules, showProgram } from "./session.js";
+import { applyProgram, checkProgram, currentGame, currentLibrary, isRivalProgram, libraryChanged, programContext, rules, showProgram } from "./session.js";
 
 // The program editor (PLAN.md §5, "Editing and applying"): the Blockly editor for
-// one program, in a panel over the world. It edits the program's draft, which
-// the world never runs; Apply checks it, and its new revision reaches the world
-// at the next tick boundary, by Step or Run (src/sim/commands.js). Until then the
-// program is marked as waiting to start, and the old revision runs on. Undo
+// one program, in a panel over the whole world. It edits the program's draft,
+// which the world never runs; Apply checks it, and its new revision reaches the
+// world at the next tick boundary, by Step or Run (src/sim/commands.js), the
+// editor closing to show it (onApplied). Until then the program is marked as
+// waiting to start, and the old revision runs on. Undo
 // changes takes the draft back to the newest revision; Starter program, to what
 // the game gave it; and in a chapter's project or free play, Start from
 // nothing leaves the start block alone.
@@ -40,6 +44,12 @@ import { applyProgram, checkProgram, currentGame, currentLibrary, libraryChanged
 // from the same blocks): a changed draft could put a mark on a block that isn't
 // running, so then they're hidden, and Programs Together shows the running
 // revision instead.
+//
+// A block tapped has a “?” beside it, which explains it: what it does, and what
+// it reads on the island now (explain.js).
+//
+// The rival's programs open to be read (src/sim/bindings.js, isTheirs): its
+// blocks as they run, with their markers, and no toolbox, Apply or Undo.
 
 // Debounce of saving the draft and checking it after an edit, in ms.
 const SETTLE = 300;
@@ -49,12 +59,13 @@ const VERSION_ICON = { running: "play", changed: "pencil", pending: "pending", p
 
 // `host` is the panel's content; `blockly` the module src/blockly/workspace.js,
 // with prepareBlockly done, and `markers` src/blockly/markers.js. `onPick(id)`
-// chooses an entity whose marker was tapped.
-export function openEditor(host, { blockly, markers: markerModule, programId, onPick }) {
+// chooses an entity whose marker was tapped; `onApplied()` follows Apply.
+export function openEditor(host, { blockly, markers: markerModule, programId, onPick, onApplied = null }) {
   const library = currentLibrary();
   const doc = programDoc(library, programId);
   const { types, builds } = programContext(programId);
   const { blocks, blank } = rules();
+  const theirs = isRivalProgram(programId);
   host.innerHTML = `<div class="code-head">
       <div class="code-line">
         <h2 class="code-title">${esc(display(doc.name))}</h2>
@@ -65,7 +76,8 @@ export function openEditor(host, { blockly, markers: markerModule, programId, on
       <p class="code-state vh" role="status"></p>
       <p class="code-affects vh"></p>
       <p class="code-problems" role="alert"></p>
-      <div class="code-actions">
+      ${theirs ? `<p class="code-rival">${icon("opponent", 16)}<span>${esc(t("editor.rival"))}</span></p>` : ""}
+      <div class="code-actions"${theirs ? " hidden" : ""}>
         <button type="button" class="button primary" data-code="apply">${icon("check")}${esc(t("editor.apply"))}</button>
         ${iconButton("undo", t("editor.undo"), { attrs: `data-code="undo"` })}
         ${iconButton("starter", t("editor.starter"), { attrs: `data-code="starter"`, title: t("editor.starterTitle") })}
@@ -83,18 +95,41 @@ export function openEditor(host, { blockly, markers: markerModule, programId, on
   // the blocks the play has unlocked, of those they can use.
   const context = { world: currentGame().world, type: types.length === 1 ? types[0] : null, builds };
   const toolbox = toolboxFor(types, { builds, blocks, world: context.world });
-  const editor = blockly.createEditor(codeHost, { treatment: DEFAULT_TREATMENT, toolbox: toolbox.contents.length ? toolbox : null, state: doc.draft, context, onChange });
-  const warnings = createWarnings(editor.workspace);
+  const editor = theirs
+    ? blockly.createEditor(codeHost, { treatment: DEFAULT_TREATMENT, state: latest(doc).source, context, readOnly: true })
+    : blockly.createEditor(codeHost, { treatment: DEFAULT_TREATMENT, toolbox: toolbox.contents.length ? toolbox : null, state: doc.draft, context, onChange });
+  const warnings = createWarnings(editor.workspace, { world: () => currentGame().world });
   const marks = markerModule.createMarkers(codeHost, editor, blockly.Blockly, { onPick });
+  const explainer = createExplainer(codeHost, editor, blockly.Blockly, { explain });
+
+  // Block `block`, of the workspace or its toolbox, explained: as a chip, its
+  // tooltip, and what it reads on the island the editor shows. A disabled
+  // block, which no program holds, is its words alone.
+  function explain(block) {
+    const { Blockly } = blockly;
+    const home = block.workspace.targetWorkspace ?? block.workspace;
+    const json = {
+      blocks: { languageVersion: 0, blocks: [Blockly.serialization.blocks.save(block, { addCoordinates: false, addNextBlocks: false })] },
+      variables: home.getVariableMap().getAllVariables().map((v) => ({ id: v.getId(), name: v.getName() })),
+    };
+    const node = readWorkspace(json).tree?.stacks[0]?.[0] ?? null;
+    return {
+      chip: node ? blockChip(node, Blockly.Msg) : `<span class="chip">${esc(block.toString())}</span>`,
+      text: Blockly.Tooltip.getTooltipOfObject(block),
+      facts: node ? blockFacts(context.world, node) : null,
+    };
+  }
 
   let checked = null; // checkProgram's last result
   let timer = 0;
   let shown = { world: null, snapshot: null, selected: null };
 
-  // Saves the draft, checks it, and says what that means.
+  // Saves the draft, checks it, and says what that means. The rival's has no
+  // draft of the player's: it's only checked.
   function settle() {
     clearTimeout(timer);
     timer = 0;
+    if (theirs) return check();
     setDraft(library, programId, editor.save());
     check();
     libraryChanged();
@@ -201,7 +236,8 @@ export function openEditor(host, { blockly, markers: markerModule, programId, on
       showState();
     } else if (act === "apply") {
       applyProgram(programId);
-      showState();
+      if (onApplied) onApplied();
+      else showState();
     } else if (act === "undo" || act === "starter") {
       resetDraft(library, programId, act === "starter" ? "starter" : "applied");
       load(doc.draft);
@@ -219,9 +255,13 @@ export function openEditor(host, { blockly, markers: markerModule, programId, on
       context.world = world;
       shown = { world, snapshot, selected };
       showState();
+      explainer.refresh();
     },
     markerRects: () => marks.rects(),
     badges: () => marks.badges(),
+    // The explanation open, { block, text }, or null; and one opened on block `id`.
+    explained: () => explainer.shown(),
+    explain: (id) => explainer.open(editor.workspace.getBlockById(id)),
     // Saves the draft now, rather than when its timer would have.
     flush() {
       if (timer) settle();
@@ -230,6 +270,7 @@ export function openEditor(host, { blockly, markers: markerModule, programId, on
       if (timer) settle();
       host.removeEventListener("click", onClick);
       marks.dispose();
+      explainer.dispose();
       editor.dispose();
       host.innerHTML = "";
     },

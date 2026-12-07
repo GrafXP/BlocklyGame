@@ -50,12 +50,15 @@ const stepUntil = (page, holds, limit = 600) =>
     },
     [holds.toString(), limit],
   );
-// Program `id`'s editor, with `source` put into it and applied.
-async function applyIn(page, id, source) {
+// Program `id`'s editor, with `source` put into it and applied, which closes
+// it; with `reopen`, it's opened again on the program as applied.
+async function applyIn(page, id, source, { reopen = false } = {}) {
   await island(page, (p) => window.islandPage.open("editor", p), id);
   await island(page, (s) => window.islandPage.editor().load(s), source);
   await page.waitForTimeout(400); // the editor saves its draft
   await page.locator('[data-code="apply"]').click();
+  await expect.poll(() => island(page, () => window.islandPage.panel())).toBe(null);
+  if (reopen) await island(page, (p) => window.islandPage.open("editor", p), id);
 }
 
 const start = (...blocks) => chain(block("island_when_started", "start", { x: 20, y: 20, deletable: false }), ...blocks);
@@ -65,7 +68,7 @@ const repeat = (id, times, ...blocks) => block("controls_repeat_ext", id, { inpu
 test("Memory offers set, change and get of the program's variable; the robot's row shows what it remembers", async ({ page }) => {
   await open(page);
   const order = { id: "v-order", name: "order" };
-  await applyIn(page, "collector", withVariables(workspace(start(setVar("set", order, 0), repeat("rep", 3, ...trip(1), changeVar("change", order, 1)))), [order]));
+  await applyIn(page, "collector", withVariables(workspace(start(setVar("set", order, 0), repeat("rep", 3, ...trip(1), changeVar("change", order, 1)))), [order]), { reopen: true });
   expect((await toolbox(page)).Memory).toEqual(["variables_set", "math_change", "variables_get"]);
   await island(page, () => window.islandPage.close());
   await stepUntil(page, (w) => "v-order" in (w.entities.find((e) => e.id === "r1").runtime.vars ?? {}), 20);
@@ -82,7 +85,7 @@ test("Memory offers set, change and get of the program's variable; the robot's r
 test("My blocks offers a new block and a use of the program's own; the debugger follows Robo 1 into it and back", async ({ page }) => {
   await open(page);
   const program = workspace(start(call("call", "bring wood"), call("call-2", "bring wood")), { ...routine("def", "bring wood", null, ...trip(1)), x: 40, y: 260 });
-  await applyIn(page, "collector", program);
+  await applyIn(page, "collector", program, { reopen: true });
   expect((await toolbox(page))["My blocks"]).toEqual(["procedures_defnoreturn", "procedures_callnoreturn"]);
   await island(page, () => window.islandPage.select("r1"));
   await stepUntil(page, (w) => w.entities.find((e) => e.id === "r1").runtime.frames?.length === 1, 40);

@@ -433,7 +433,7 @@ async function openCampaign(browser, opts = {}) {
   // The starters' names worded in `lang`, as the game words them.
   const { ui } = await loadMessages(lang);
   const { world, library } = missionStart(m, { word: (name) => translate(ui, lang === "pseudo" ? "en" : lang, name.key, name.params) });
-  const completed = CAMPAIGN.slice(0, m.n - (done ? 0 : 1)).map((it) => it.id);
+  const completed = CAMPAIGN.slice(0, CAMPAIGN.indexOf(m) + (done ? 1 : 0)).map((it) => it.id);
   const save = makeSave({ content: { id: "campaign", version: 1 }, mission, world, library, checkpoint: world, progress: { completed } });
   await page.goto(`${base}/?dev&lang=${lang}`);
   await page.evaluate((text) => {

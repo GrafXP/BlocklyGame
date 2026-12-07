@@ -174,6 +174,14 @@ export function createStage(container, { view = 30, bounds = 25, home = { x: 0, 
       if (steps) turnBy(((steps + 6) % 4) - 2);
       place();
     },
+    // A frame for another island: `view`, `bounds` and `home` as createStage
+    // takes them. The camera goes to the new home, or with `keep`, stays where
+    // it is, as far as the new bounds let it.
+    setFrame(frame, { keep = false } = {}) {
+      ({ view, bounds, home } = { view, bounds, home, ...frame });
+      resize();
+      this.restore(keep ? cam : home);
+    },
     // Whether the camera is turning.
     get turning() {
       return !!turning;

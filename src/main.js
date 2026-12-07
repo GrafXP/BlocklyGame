@@ -90,6 +90,20 @@ window.addEventListener("popstate", () => {
   if (location.pathname + location.search !== shown) render();
 });
 
+// The page never zooms on a touch screen: Safari on an iPad ignores the
+// viewport's user-scalable=no, so its pinch is refused here, and two fingers
+// moving, whatever base.css lets through. The island's and the block editor's
+// own pinches go by pointer events, which this leaves alone, and one finger
+// still scrolls.
+for (const type of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+document.addEventListener(
+  "touchmove",
+  (e) => {
+    if (e.touches.length > 1 && e.cancelable) e.preventDefault();
+  },
+  { passive: false },
+);
+
 // A new language opens the page that's showing again, in it (PLAN.md §8). An
 // address that asked for a language (?dev&lang=…) would ask again on reload, so
 // it stops asking.

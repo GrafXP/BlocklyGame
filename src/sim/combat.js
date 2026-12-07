@@ -1,7 +1,7 @@
 import { cancel } from "./actions.js";
-import { HOMES, typeOf } from "./entities.js";
+import { HOMES, sideOf, typeOf } from "./entities.js";
 import { walkable } from "./navigation.js";
-import { xOf, zOf } from "./terrain.js";
+import { areaCells, xOf, zOf } from "./terrain.js";
 import { thing } from "./things.js";
 
 // Guards, shields and pulses (SKIRMISH_PLAN.md §4, §7; docs/campaign-planv2.md,
@@ -28,6 +28,15 @@ import { thing } from "./things.js";
 // Distances are between cells, squared, so they're whole numbers: a robot
 // within RANGE of another is no more than RANGE cells from it as the crow
 // flies.
+//
+// A building can have a shield too, of as many segments as its mission gives
+// it (content.js, shieldOf): a camp in a battle, or the rival's outpost
+// (docs/campaign-part2.md, chapters 16 on). An Advance with no robot of the
+// other side in RANGE sends its pulse at such a building of the other side in
+// RANGE of it, measured to the nearest cell of the building's footprint. A
+// building whose shield is gone has fallen: it can't be hit again, and a
+// mission's goals say what that means (objectives.js: `fallen`, `hold`). It
+// isn't repaired.
 
 export const RANGE = 3; // cells a pulse reaches
 export const AREA = 4; // cells round a place that a guard protects
@@ -62,9 +71,34 @@ export function foesNear(world, robot, cells, fit = () => true) {
 // used from.
 export const nearPlace = (world, r, place, cells) => place.access.some((cell) => within(world, r.cell, cell, cells));
 
-// Robot `robot`'s home, where it repairs and reboots: its side's camp, or the
-// visitors' landing; null when the island has none.
-export const homeOf = (world, robot) => world.entities.concat(world.nodes).find((t) => t.type === HOMES[robot.side] && t.access?.length) ?? null;
+// Robot `robot`'s home, where it repairs and reboots: its side's camp; for the
+// opponent's visitors, where the opponent has no camp, their landing; null
+// when the island has none.
+export function homeOf(world, robot) {
+  const camp = world.entities.find((t) => t.type === "camp" && sideOf(t) === robot.side && t.access?.length);
+  if (camp || robot.side === "player") return camp ?? null;
+  return world.nodes.find((t) => t.type === HOMES[robot.side] && t.access?.length) ?? null;
+}
+
+// Whether building `b` can be hit: it has a shield, and some of it is left.
+export const standing = (b) => b?.kind === "building" && (b.shield ?? 0) > 0;
+// Whether building `b` has a shield, and none of it is left.
+export const fallen = (b) => b?.kind === "building" && b.shield === 0;
+
+// How far cell `cell` is from the nearest cell of building `b`'s footprint, squared.
+function apartFrom(world, cell, b) {
+  let best = Infinity;
+  for (const c of areaCells(world.terrain, b.area)) best = Math.min(best, apart(world, cell, c));
+  return best;
+}
+
+// The buildings of the other side than robot `robot`'s that can be hit, within
+// `cells` of it, nearest first, then in order of id.
+export function buildingsNear(world, robot, cells) {
+  return world.entities
+    .filter((b) => standing(b) && sideOf(b) !== robot.side && apartFrom(world, robot.cell, b) <= cells * cells)
+    .sort((a, b) => apartFrom(world, robot.cell, a) - apartFrom(world, robot.cell, b) || (a.id < b.id ? -1 : 1));
+}
 
 // Whether robot `robot`'s shield is low: half or less of a whole one.
 export const isLow = (robot) => robot.shield * 2 <= typeOf(robot).shield;
@@ -73,18 +107,22 @@ export const isLow = (robot) => robot.shield * 2 <= typeOf(robot).shield;
 export const inDanger = (world, robot) => foesNear(world, robot, DANGER).length > 0;
 
 // The pulse of robot `shooter`'s fire action, ending now: { by, at } if it lands
-// on its robot, else null. Read once every action of the tick has moved on.
+// on its robot, or building, else null. Read once every action of the tick has
+// moved on.
 export function lands(world, { by, at }) {
   const shooter = thing(world, by);
   const target = thing(world, at);
-  return shooter && target && active(target) && within(world, shooter.cell, target.cell, RANGE) ? { by, at } : null;
+  if (!shooter || !target) return null;
+  if (target.kind === "building") return standing(target) && apartFrom(world, shooter.cell, target) <= RANGE * RANGE ? { by, at } : null;
+  return active(target) && within(world, shooter.cell, target.cell, RANGE) ? { by, at } : null;
 }
 
 // The pulses `hits` land, together, at the end of phase 2 of tick `now`: each
-// takes a segment of its robot's shield, and a robot left with none is knocked
-// out. The mission counts each robot's pulses landed and segments lost
-// (objectives.js). Returns the robots knocked out, whose runtimes are the
-// world's to start again (world.js).
+// takes a segment of its robot's, or building's, shield; a robot left with
+// none is knocked out, and a building has fallen. The mission counts each
+// robot's pulses landed and each target's segments lost, and, when its goals
+// ask for them, the robots knocked out (objectives.js). Returns the robots
+// knocked out, whose runtimes are the world's to start again (world.js).
 export function strike(world, hits, now) {
   const tally = world.mission?.tally;
   for (const { by, at } of hits) {
@@ -98,20 +136,23 @@ export function strike(world, hits, now) {
   const out = [];
   for (const id of [...new Set(hits.map((h) => h.at))].sort()) {
     const target = thing(world, id);
-    if (target.shield === 0 && active(target)) {
+    if (target.kind === "robot" && target.shield === 0 && active(target)) {
       knockOut(world, target, now);
       out.push(target);
+      if (tally?.knocked) tally.knocked[id] = (tally.knocked[id] ?? 0) + 1;
     }
   }
   return out;
 }
 
 // Robot `robot` is knocked out in tick `now`: it stops, keeping what it
-// carries, and reboots at its home. (Its program starts again from its start,
-// shown as it reboots, and a script is over: the world sees to its runtime,
-// world.js.)
+// carries, and reboots at its home; on an island whose rules say it spills
+// (world.rules.spill: the wide island's), what it carries is lost. (Its
+// program starts again from its start, shown as it reboots, and a script is
+// over: the world sees to its runtime, world.js.)
 export function knockOut(world, robot, now) {
   cancel(world, robot);
+  if (world.rules?.spill) robot.store.items = {};
   robot.pending = null;
   robot.error = null;
   robot.shield = 0;

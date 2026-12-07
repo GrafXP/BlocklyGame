@@ -25,11 +25,16 @@ import { SIM_VERSION } from "../sim/world.js";
 //   to (PLAN.md §9).
 // - progress: the missions done at least once.
 //
-// A save is read back only by a game of the same versions: before Phase 9's
-// migrations, one from another version is let go and the play starts afresh
-// (PLAN.md §11, Phase 5); but a save of schema 2 is read, and the session
+// A save is read back only by a game of the same versions: one from another
+// version is let go whole, the missions done with it, and the play starts
+// afresh (PLAN.md §11, Phase 5); but a save of schema 2 is read, and the session
 // keeps no more of a mission's than its progress (src/ui/session.js). Every
 // part is checked before the game uses any of it.
+//
+// Children have saves now, and they're kept (PLAN.md §10, “Saves are kept”):
+// a change to SAVE_SCHEMA, SIM_VERSION or COMPILER_VERSION, or to anything else
+// checked here, needs a migration for the saves there are, in the same change.
+// test/kept-saves.test.js reads saves made by the game they were made with.
 
 export const SAVE_FORMAT = "robot-island";
 // 2: a play's save names its content and its mission apart, for the campaign
@@ -37,6 +42,7 @@ export const SAVE_FORMAT = "robot-island";
 // 3: every mission stands alone, its library holding its own programs (decided
 //    17 October 2026); in a save of 2 a mission's library holds every mission's
 //    before it.
+// A new schema needs a migration from this one: children have saves of 3.
 export const SAVE_SCHEMA = 3;
 const READ_SCHEMAS = [2, SAVE_SCHEMA];
 

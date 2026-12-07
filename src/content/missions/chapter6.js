@@ -8,7 +8,8 @@ import { blank } from "./chapter1.js";
 // the right place, and a building that, once built, makes something. The
 // workshop arrives on the east bank. Missions 26 and 28 are about placing, with
 // the Build tool, and need no code; in 27 and 30 the child writes one helper's
-// deliveries; 29 is a repair. Each has one goal.
+// deliveries; 29 is a repair. Each has one goal. After 30 comes the chapter's
+// free level: everything so far, with every program the child's.
 
 const site = ref("entity.workshopSite");
 const workshop = ref("entity.workshop");
@@ -34,6 +35,19 @@ const bill = (p, from = "sawmill", to = "workshop") => [
   p.go(to),
   p.unload(),
 ];
+// The free level's programs: who runs each, and each one's job in the
+// reference, one way to share the work out: five kits take ten planks and five
+// stones, so ten wood, and stone comes in loads of two. A Forever would do it
+// too, but goes on taking from the grove until the goal is met.
+const FREE_LEVEL = [
+  ["r1", robo(1), (p) => p.repeat(5, p.go("grove"), p.repeat(2, p.pickUp()), p.go("sawmill"), p.unload())],
+  ["r2", robo(2), (p) => p.repeat(5, p.go("sawmill"), p.repeat(2, p.pickUp("plank")), p.go("workshop"), p.unload())],
+  ["r3", robo(3), (p) => p.repeat(3, p.go("quarry"), p.repeat(2, p.pickUp("stone")), p.go("workshop"), p.unload())],
+  ["r4", robo(4), (p) => p.repeat(5, p.go("workshop"), p.pickUp("kit"), p.go("depot"), p.unload())],
+  ["sawmill", ref("entity.sawmill"), (p) => p.repeat(10, p.make())],
+  ["workshop", workshop, (p) => p.repeat(5, p.make("kit"))],
+];
+const freeProgram = (who) => `c2-p01-${who}`;
 
 export const CHAPTER_6 = [
   // Placing a blueprint makes a construction site, not a building: its bill
@@ -153,5 +167,30 @@ export const CHAPTER_6 = [
     budget: { wood: 6, stone: 3 },
     steps: 2000,
     milestone: true,
+  },
+  // The free level: the whole economy so far, wood to planks, planks and stone
+  // to kits, with no job given. Four robots are enough for one on each route,
+  // and who does what, and how, is the child's to decide. Any way that gets
+  // five kits into the depot does it.
+  {
+    id: "c2-p01",
+    requires: ["c2-m030"],
+    project: true,
+    workspace: "build",
+    focus: freeProgram("r1"),
+    setup: bridged(["sawmill", "depot", "workshop", "r2", "r3", "r4"], {
+      robots: Object.fromEntries(["r1", "r2", "r3", "r4"].map((r) => [r, { at: "camp", basket: {} }])),
+      run: Object.fromEntries(FREE_LEVEL.map(([who]) => [who, freeProgram(who)])),
+    }),
+    programs: FREE_LEVEL.map(([who, name]) => ({ id: freeProgram(who), name, source: program(freeProgram(who), (p) => p.workspace(p.start())) })),
+    blocks: [],
+    goals: [{ id: "kits", type: "delivered", to: "depot", item: "kit", count: 5 }],
+    look: "workshop",
+    problems: [{ entity: "workshop", code: "wait.item", key: "missing" }],
+    reference: {
+      programs: Object.fromEntries(FREE_LEVEL.map(([who, , job]) => [freeProgram(who), program(freeProgram(who), (p) => p.workspace(p.start(job(p))))])),
+    },
+    budget: { wood: 10, stone: 6 },
+    steps: 1500,
   },
 ];

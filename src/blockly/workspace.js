@@ -5,6 +5,7 @@ import { count, probe } from "../lifecycle.js";
 import { isDev } from "../ui/dom.js";
 import { BLOCKS } from "./blocks.js";
 import { registerFields, setChoiceContext } from "./fields.js";
+import { registerNotes } from "./notes.js";
 import { DYNAMIC } from "./toolboxes.js";
 import { registerRenderers, themeFor } from "./theme.js";
 import { TREATMENTS } from "./treatments.js";
@@ -18,6 +19,7 @@ function setUp() {
   if (ready) return;
   ready = true;
   registerFields();
+  registerNotes();
   Blockly.common.defineBlocksWithJsonArray(BLOCKS);
   registerRenderers();
   probe("blocklyWorkspaces", () => Blockly.Workspace.getAll().length);

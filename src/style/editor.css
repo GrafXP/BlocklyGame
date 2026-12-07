@@ -146,3 +146,122 @@ html[data-treatment] .blocklyDropDownDiv .blocklyMenuItem {
   fill: #1d2633;
   text-anchor: middle;
 }
+
+/* Explaining a block (src/ui/explain.js): the “?” beside the block tapped, and
+   the card it opens, over the markers; Blockly's own menus and dropdowns, on
+   <body>, stay above both. */
+.block-explain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 76;
+}
+
+.block-explain > * {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.explain-button.button.icon {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2453c7;
+  color: #fff;
+  font: 800 18px/1 var(--font);
+  box-shadow: 0 2px 8px rgb(16 32 56 / 0.3);
+}
+
+.explain-card {
+  width: min(360px, calc(100% - 24px));
+  padding: 10px 12px 12px;
+  border: 2px solid #2453c7;
+  border-radius: 14px;
+  background: #fff;
+  color: #1d2633;
+  box-shadow: 0 8px 24px rgb(16 32 56 / 0.28);
+  font-size: 0.95rem;
+}
+
+.explain-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.explain-head .button.icon {
+  flex: none;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border-color: transparent;
+  background: #eef2f7;
+}
+
+.explain-text {
+  margin: 8px 0 0;
+  line-height: 1.4;
+}
+
+/* What the block reads now, a row each: the order, what's there, what's on
+   its way, and the answer. */
+.explain-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #eef2f7;
+}
+
+.explain-facts > div {
+  display: contents;
+}
+
+.explain-facts dt {
+  color: #4a5568;
+}
+
+.explain-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.explain-facts .true dd {
+  color: #1f7a3a;
+}
+
+.explain-facts .false dd,
+.explain-facts .none dd {
+  color: #b42318;
+}
+
+.explain-note {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fde2e0;
+  color: #7a1a12;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* A block's note of what it reads (src/blockly/notes.js): the Needs block's
+   order, quieter than its words; none, in the colour of a problem. Colour
+   only: Blockly measured the words in the block's own font. */
+.blocklyText.block-note.order,
+html[data-treatment] .editor-panel .blocklyText.block-note.order {
+  fill-opacity: 0.75;
+}
+
+.blocklyText.block-note.none,
+html[data-treatment] .editor-panel .blocklyText.block-note.none {
+  fill: #9b1c1c;
+}

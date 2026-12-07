@@ -24,6 +24,8 @@ Phase 8 (memory, blocks of one's own and messages) is in place: missions 26–40
 
 Since 18 October 2026 the campaign follows its second plan ([docs/campaign-planv2.md](docs/campaign-planv2.md)), built in delivery phases; the first campaign's 40 missions are gone. Phases 1, 2 and 5 are in place: **Play** starts missions 1–30, the foundation, in which the child writes each program from the briefing, and construction, in which the workshop is placed with the Build tool and built from its bill. Teams, memory, blocks of one's own and messages come back as lessons in the plan's next phases; until then they're on the island at `/island`.
 
+Since 6 December 2026 the campaign goes on past mission 70 with **part two** ([docs/campaign-part2.md](docs/campaign-part2.md)), in place of the second plan's missions 71–105. It is set on a **wide island**, twice the size, shared with a **rival**: a computer side whose camp, buildings and robots run programs the child can read but not change. Missions 71–80 are in place. In chapter 15, one team program and per-robot settings run a whole guard factory. In chapter 16, camps get shields, and test battles end when a building falls.
+
 ## Development
 
 | Command | What it does |
@@ -38,7 +40,7 @@ Since 18 October 2026 the campaign follows its second plan ([docs/campaign-planv
 | `npm run e2e` | Browser tests in `e2e/` (Chromium, WebKit, WebKit as an iPad), against a fresh build |
 | `npm run shots` | Screenshots and frame times for `docs/phase0/`, `docs/languages/`, `docs/phase2/`, `docs/phase3/`, `docs/phase4/`, `docs/phase5/`, `docs/phase6/` and `docs/phase7/`; `npm run shots -- campaign` for some groups only |
 
-Add `?dev` to a URL for the test hooks (`window.island`, `window.lab`, `window.world`, `window.islandPage`, which `/play`, `/replay`, `/free` and `/slice` have too) and the island's graphics counters. With it, `&lang=de` opens the game in a language whatever the browser's, and `&lang=pseudo` in the pseudo-language: English with every letter accented, padded by about 40% and in brackets. Plain letters on screen are text that didn't come from a catalogue; a missing `]` is text cut off.
+Add `?dev` to a URL for the test hooks (`window.island`, `window.lab`, `window.world`, `window.islandPage`, which `/play`, `/replay`, `/free` and `/slice` have too) and the island's graphics counters. With it, `&lang=de` opens the game in a language whatever the browser's, and `&lang=pseudo` in the pseudo-language: English with every letter accented, padded by about 40% and in brackets. Plain letters on screen are text that didn't come from a catalogue; a missing `]` is text cut off. And `&unlock=40` puts the campaign on the device at mission 40, every mission before it done, to try a mission in the campaign's own flow (a mission id such as `c2-p01` works too); it only adds, so a campaign already there or further on keeps its place.
 
 ## Languages
 

@@ -1,7 +1,7 @@
 import { startProgram } from "../programming/runtime.js";
 import { fitsSetting, programFor, roleOf, stop } from "./bindings.js";
 import { knockOut } from "./combat.js";
-import { insertById, makeThing } from "./content.js";
+import { insertById, makeThing, shieldOf } from "./content.js";
 import { ITEMS, SETTINGS, TYPES } from "./entities.js";
 import { count, makeStore, room, setCount } from "./inventory.js";
 import { walkable } from "./navigation.js";
@@ -38,7 +38,9 @@ import { thing } from "./things.js";
 //                                     exactly, its shield's segments (whole unless said)
 //     settings: { id: { slot: v } }   a robot's settings
 //     defaultSettings: { id: { slot: v } }   the same, for slots nothing is chosen for yet
-//     teams: [{ id, name, program }]  the teams there are (a mission's setup only)
+//     shields: { id: n }              a building's shield, n segments, whole (combat.js)
+//     teams: [{ id, name, program, side? }]   the teams there are (a mission's setup
+//                                     only); a rival team's side is "opponent"
 //     defaults: [{ type, program }]   the programs every building of a type runs (setup only)
 //     roles: { robot: team }          robots on teams (setup only)
 //     run: { id: program }            programs given to one robot or building alone
@@ -169,6 +171,11 @@ export function stage(world, spec, things = []) {
       r.shield = shield;
     }
   }
+  for (const [id, n] of entries(spec.shields)) {
+    const b = thing(world, id);
+    if (b?.kind !== "building") throw new Error(`stage: a shield for ${id}, which isn't a building`);
+    Object.assign(b, shieldOf(n, `stage ${id}`));
+  }
   for (const [id, settings] of entries(spec.settings)) setSettings(world, robotOf(world, id), settings, false);
   for (const [id, settings] of entries(spec.defaultSettings)) setSettings(world, robotOf(world, id), settings, true);
 }
@@ -220,11 +227,12 @@ export function enter(world, setup, { things = [], programs = world.programs, re
     if (e.kind === "robot") e.role = null;
   }
   world.limit = setup.limit ?? null;
-  world.roles = (setup.teams ?? []).map(({ id, name, program }) => ({ id, name, program: program ?? null })).sort((a, b) => (a.id < b.id ? -1 : 1));
+  world.roles = (setup.teams ?? []).map(({ id, name, program, side }) => ({ id, name, program: program ?? null, ...(side === "opponent" && { side }) })).sort((a, b) => (a.id < b.id ? -1 : 1));
   world.defaults = (setup.defaults ?? []).map(({ type, program }) => ({ type, program: program ?? null })).sort((a, b) => (a.type < b.type ? -1 : 1));
   stage(world, setup, things);
   for (const [id, role] of entries(setup.roles)) {
     if (!roleOf(world, role)) throw new Error(`stage: no team ${role}`);
+    if ((roleOf(world, role).side ?? "player") !== robotOf(world, id).side) throw new Error(`stage: ${id} on team ${role}, of the other side`);
     robotOf(world, id).role = role;
   }
   for (const [id, program] of entries(setup.run)) {

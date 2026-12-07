@@ -9,6 +9,7 @@ German uses the informal *du* and short imperatives on blocks, like Blockly's ow
 | block | Baustein | As in Blockly's German catalogue (“Baustein löschen”). Plural Bausteine. |
 | program | Programm | |
 | start block (“when started”) | Start-Baustein (“beim Start”) | |
+| free level | freier Auftrag | A mission whose every program is the child's. Missions are *Aufträge*. |
 | gap (where a block plugs into another) | Lücke | |
 | condition (true or false) | Bedingung; stimmt, stimmt nicht | “Wartet, bis die Bedingung stimmt”. Children say *stimmt* more than *wahr*. |
 | wait until … | warte bis … | Like Blockly's “wiederhole bis”. |
@@ -133,5 +134,15 @@ German uses the informal *du* and short imperatives on blocks, like Blockly's ow
 | message | Nachricht | Named in quotes: „Brett fertig“, „Stein bitte“. |
 | send … to …, wait for … | schicke … an …, warte auf … | |
 | inbox | Briefkasten | “Der Briefkasten ist voll: Werkstatt”. |
+| the wide island | die weite Insel | Part two's island (docs/campaign-part2.md). |
+| rival (the computer's side) | Rivale | Its robots are *Rivale 1*, *Rivale 2*; its places *Rivalen-Camp*, *Rivalen-Sägewerk*, *Rivalen-Werkstatt*. Not *Gegner*, which stays for the practice visitors. |
+| Carriers, Squad (the player's teams) | Träger, Truppe | |
+| Raiders, Keepers (the rival's teams) | Angreifer, Hüter | |
+| outpost (the rival's watchtower) | Vorposten | |
+| middle mine, north bridge, south bridge | mittlere Mine, Nordbrücke, Südbrücke | On blocks in lower case in English and German alike: “bewache mittlere Mine”. The bridges are their west ends. |
+| east grove, east mine | Ostwäldchen, Ostmine | The rival's deposits; nobody's, as every deposit is. |
+| knocked out | außer Gefecht | “Roboter des Rivalen außer Gefecht: 1 von 3”. |
+| (a building) falls, has fallen | fällt, ist gefallen | Its shield gone: “Vorposten fällt”. |
+| read (the rival's program) | lesen | “Programm lesen”. |
 
 The game's name, *BlocklyBots*, isn't translated (PLAN.md §8). The island in the missions is *Robot Island*, in German *Roboterinsel*.

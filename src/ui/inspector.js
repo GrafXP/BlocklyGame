@@ -121,20 +121,28 @@ export function detailsHtml(world, id, entry, words) {
     const bar = done ? `<progress max="${done.total}" value="${done.done}"></progress>` : `<progress class="idle" max="1" value="0"></progress>`;
     parts.push(row("doing", t("world.doing"), `${esc(doing || t("world.nothing"))}${bar}`));
   }
-  if (it.kind === "robot") {
-    const at = thingAt(world, it.cell);
-    if (it.side === "opponent") parts.push(row("opponent", t("inspector.opponent"), esc(t("inspector.opponent"))));
-    parts.push(row("where", t("world.where"), at ? esc(display(at.name)) : "–"));
-    // Its shield's segments, whole and gone, and how many of how many.
-    const whole = TYPES[it.type].shield;
+  // The opponent's: a visitor following its visit, or the rival's robot or
+  // building, running a program the player can read but not change.
+  if (it.side === "opponent") {
+    const words = it.runtime?.kind === "script" ? t("inspector.opponent") : t(it.runtime ? "inspector.rival" : "inspector.rivalIdle");
+    parts.push(row("opponent", t("inspector.opponentHead"), esc(words)));
+  }
+  // Its shield's segments, whole and gone, and how many of how many.
+  const shieldRow = (whole) => {
     const segments = Array.from({ length: whole }, (_, i) => `<span class="segment${i < it.shield ? "" : " gone"}"></span>`).join("");
     parts.push(row("shield", t("inspector.shield"), `<span class="shield-segments" aria-hidden="true">${segments}</span> ${fraction(it.shield, whole)}`));
+  };
+  if (it.kind === "robot") {
+    const at = thingAt(world, it.cell);
+    parts.push(row("where", t("world.where"), at ? esc(display(at.name)) : "–"));
+    shieldRow(TYPES[it.type].shield);
     if (it.store.total > 0) {
       const held = Object.values(it.store.items).reduce((a, b) => a + b, 0);
       parts.push(row("basket", t("inspector.basket"), `<span class="basket"><span title="${esc(amounts(it.store.items))}">${itemsMarkup(it.store.items)}<span class="vh">${esc(amounts(it.store.items))}</span></span> ${fraction(held, it.store.total)}</span>`));
     }
     if (it.supply && !it.supply.idle) parts.push(row("supply", t("inspector.supply"), supplyWords(world, it.supply)));
   } else {
+    if (it.kind === "building" && it.shieldMax) shieldRow(it.shieldMax);
     parts.push(row("has", t("world.has"), stock(it)));
     // What it orders, which Supply brings.
     if (it.order) parts.push(row("order", t("inspector.order"), `<span title="${esc(amounts(it.order))}">${itemsMarkup(it.order)}<span class="vh">${esc(amounts(it.order))}</span></span>`));
@@ -158,7 +166,8 @@ export function detailsHtml(world, id, entry, words) {
 // The chosen thing's Edit program, for its snapshot entry `entry` (null for a
 // deposit): for every robot and building where the play can make it a program
 // (`make`), and for one that has a program, running, stopped or parked,
-// anywhere; else "". The flyout puts it under the thing's name.
-export function detailsActions(entry, { make = false } = {}) {
-  return entry && (entry.program || make) ? `<div class="details-actions"><button type="button" class="button primary" data-act="edit">${icon("blocks")}${esc(t("inspector.edit"))}</button></div>` : "";
+// anywhere; else "". The flyout puts it under the thing's name. The rival's
+// (`theirs`) is to read.
+export function detailsActions(entry, { make = false, theirs = false } = {}) {
+  return entry && (entry.program || make) ? `<div class="details-actions"><button type="button" class="button primary" data-act="edit">${icon("blocks")}${esc(t(theirs ? "inspector.read" : "inspector.edit"))}</button></div>` : "";
 }

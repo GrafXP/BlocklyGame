@@ -62,6 +62,9 @@ export const TYPES = {
   stonecutter: { kind: "building", can: ["make", "wait", "send"], recipes: ["block"] },
   kiln: { kind: "building", can: ["make", "wait", "send"], recipes: ["charcoal"] },
   smelter: { kind: "building", can: ["make", "wait", "send"], recipes: ["iron"] },
+  // The rival's outpost: a watchtower with a shield and nothing to make, that
+  // the player's guards can bring down (docs/campaign-part2.md, chapter 16).
+  tower: { kind: "building", can: ["wait"] },
   grove: { kind: "node", yields: "wood" },
   quarry: { kind: "node", yields: "stone" },
   spring: { kind: "node", yields: "water" },
@@ -75,10 +78,14 @@ export const TYPES = {
 };
 
 // The sides robots are on: the player's, and the practice opponent's. A side's
-// robots go home to, and reboot at, its home: the player's camp, the
-// visitors' landing (combat.js).
+// robots go home to, and reboot at, its home: its camp; the opponent's visitors,
+// where it has none, their landing (combat.js). A building is the player's
+// unless its `side` says it's the opponent's: the rival's camp and buildings
+// on the wide island (docs/campaign-part2.md). A robot uses only its own side's
+// buildings, and deposits, which are nobody's (actions.js).
 export const SIDES = ["player", "opponent"];
 export const HOMES = { player: "camp", opponent: "landing" };
+export const sideOf = (thing) => thing.side ?? "player";
 
 export const typeOf = (thing) => TYPES[thing.type];
 export const can = (thing, action) => typeOf(thing).can?.includes(action) ?? false;

@@ -36,6 +36,7 @@ export const CODES = {
   "error.team": ["team"], // a new robot for team `team`, which there isn't
   "error.source": ["target"], // a Supply that would take from `target`, the building it supplies
   "error.home": [], // going home, with no camp on the island to go to (combat.js)
+  "error.theirs": ["target"], // taking from, unloading into or supplying `target`, the other side's building
   "error.busy": ["block"], // a program did more in one tick than it may (never, compiled from blocks)
 
   // What the compiler finds wrong with a program (src/programming/compiler.js).
@@ -55,6 +56,7 @@ export const CODES = {
   "program.tooBig": ["limit"], // more than `limit` blocks
   "program.tooDeep": ["block", "limit"], // blocks inside each other more than `limit` deep
   "program.unused": ["block"], // warning: a stack that isn't under the start block, and won't run
+  "program.noOrder": ["block", "target", "item"], // warning: a Needs of `item` at `target`, whose order has none of it, so it's never true
   "program.noRoutine": ["block", "name"], // a call of a block `name` that isn't defined
   "program.twoRoutines": ["block", "name"], // a second definition of block `name`
   "program.recursive": ["block", "name"], // a block that uses itself, through others or directly

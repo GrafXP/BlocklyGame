@@ -1,6 +1,7 @@
 import { BLOCKS } from "./blockly/blocks.js";
 import { unlockedBlocks } from "./content/missions/campaign.js";
-import { BASE, THINGS } from "./content/missions/island.js";
+import { BASE } from "./content/missions/island.js";
+import { islandOf } from "./content/missions/islands.js";
 import { compile } from "./programming/compiler.js";
 import { applyDraft, latest, newProgram, programDoc, setDraft, wordStarter } from "./programming/programs.js";
 import { TYPES } from "./sim/entities.js";
@@ -19,10 +20,12 @@ import { advanceWorld, createWorld } from "./sim/world.js";
 // (src/ui/session.js), by the tests, and by scripts/verify-missions.js, which
 // plays every mission's reference solution from its start.
 //
-// The island before mission 1 is BASE (src/content/missions/island.js). A
-// mission's setup is complete on its own (docs/campaign-planv2.md), made on
-// BASE with nothing of another mission's, as the campaign's map branches
-// (campaign.js). Its library holds its own starter programs alone.
+// The island before mission 1 is BASE (src/content/missions/island.js), and
+// before mission 71, on the wide island, WIDE_BASE (wide.js): a mission names
+// its island (islands.js). A mission's setup is complete on its own
+// (docs/campaign-planv2.md), made on its island's base with nothing of another
+// mission's, as the campaign's map branches (campaign.js). Its library holds
+// its own starter programs alone.
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
@@ -56,7 +59,7 @@ function compiledPrograms(library, places) {
 function enterMission(world, library, mission) {
   const coming = [...(mission.setup.add ?? []), ...(mission.setup.plots ?? []), ...(mission.blueprints ?? []).map((b) => b.blueprint)];
   const places = [...new Set([...world.entities, ...world.nodes].map((t) => t.id).concat(coming))];
-  enter(world, mission.setup, { things: THINGS, programs: compiledPrograms(library, places), restock: true });
+  enter(world, mission.setup, { things: islandOf(mission).things, programs: compiledPrograms(library, places), restock: true });
   world.mission = createMission({ id: mission.id, goals: mission.goals, reward: mission.reward ?? [] });
 }
 
@@ -64,7 +67,7 @@ function enterMission(world, library, mission) {
 // which Start again goes back to, and the library its own starter programs,
 // worded by `word`. The same every time.
 export function missionStart(mission, { word = null } = {}) {
-  const world = baseWorld();
+  const world = createWorld(islandOf(mission).base);
   const library = missionLibrary(mission, { word });
   enterMission(world, library, mission);
   return { world, library };
@@ -132,9 +135,9 @@ const BUILT_IN = ["controls_repeat_ext", "controls_if", "controls_if_else", "log
 // - Its reference programs, and the starters of the programs they change, use
 //   only blocks the mission has unlocked: what its toolbox offers.
 // - At its checkpoint `world`, every store its goals deliver to or make in
-//   has room for what they count, or will have, using up what it holds in a
-//   recipe of its own (the farm's water, mission 44); and the deposits hold
-//   its budget.
+//   has room for what they count, or uses it up in a recipe of its own (the
+//   farm's water, mission 44); and the deposits hold its budget, or will,
+//   growing back over its steps.
 // - It keeps the campaign plan's authoring rules (authoringProblems).
 export function missionProblems(mission, world) {
   const problems = authoringProblems(mission);
@@ -157,13 +160,17 @@ export function missionProblems(mission, world) {
     // A construction site still to be built has the room its building will.
     const site = t?.type === "site" && !t.built ? BLUEPRINTS[t.blueprint] : null;
     const usesUp = t && (TYPES[t.type].recipes ?? []).some((r) => goal.item in RECIPES[r].inputs);
-    const free = !goal.item ? null : site ? (site.caps[goal.item] ?? 0) : t && room(t.store, goal.item) + (usesUp ? count(t.store, goal.item) : 0);
+    // A building that makes something from the item takes any number over
+    // time, as it uses them up.
+    const free = !goal.item ? null : site ? (site.caps[goal.item] ?? 0) : usesUp ? Infinity : t && room(t.store, goal.item);
     if (!t?.store) problems.push(`${mission.id}: goal ${goal.id} counts at ${at}, which isn't there`);
     else if (goal.item && free < needOf(goal)) problems.push(`${mission.id}: ${at} has room for ${free} ${goal.item}, goal ${goal.id} counts ${needOf(goal)}`);
   }
+  // A deposit that grows back gives one more every regrow.every steps.
   const deposits = world.nodes.filter((d) => d.store.caps);
+  const grown = (d) => (d.regrow ? Math.floor(mission.steps / d.regrow.every) : 0);
   for (const [item, n] of Object.entries(mission.budget ?? {})) {
-    const held = deposits.reduce((sum, d) => sum + (d.store.items[item] ?? 0), 0);
+    const held = deposits.reduce((sum, d) => sum + (d.store.items[item] ?? 0) + (TYPES[d.type].yields === item ? grown(d) : 0), 0);
     if (held < n) problems.push(`${mission.id}: the deposits hold ${held} ${item}, its budget is ${n}`);
   }
   return problems;
@@ -181,9 +188,11 @@ const WORKSPACES = ["build", "repair", "change", "explore"];
 // - It says what its focus program opens with, and names one of its programs;
 //   an Explore mission may have none (no code is needed).
 // - A Build mission's focus starter is its start block alone: the child
-//   writes the program.
+//   writes the program. In a free level (`project`), every program's is, and
+//   each has someone to run it.
 // - Through mission 40 the reference solution changes the focus program only,
-//   and its only commands place buildings: no team, setting or copy.
+//   and its only commands place buildings: no team, setting or copy. A free
+//   level isn't on the main path: its reference writes all its programs.
 // - A building is placed on a plot the mission marks, so its island stays as
 //   the missions after it have it.
 // - A mission to watch (`watch`) is an Explore mission whose world gets there
@@ -202,9 +211,17 @@ function authoringProblems(mission) {
   if (!WORKSPACES.includes(mission.workspace)) problems.push(`${mission.id}: its workspace is ${mission.workspace}`);
   const focus = mission.programs.find((p) => p.id === mission.focus);
   if (!focus && !(mission.workspace === "explore" && mission.focus === null)) problems.push(`${mission.id}: its focus ${mission.focus} isn't one of its programs`);
-  if (focus && mission.workspace === "build") {
-    const tops = focus.source.blocks?.blocks ?? [];
-    if (tops.length !== 1 || tops[0].type !== "island_when_started" || tops[0].next) problems.push(`${mission.id}: a Build mission's focus starter holds more than its start block`);
+  for (const p of mission.project ? mission.programs : focus && mission.workspace === "build" ? [focus] : []) {
+    const tops = p.source.blocks?.blocks ?? [];
+    if (tops.length !== 1 || tops[0].type !== "island_when_started" || tops[0].next) problems.push(`${mission.id}: ${mission.project ? `its program ${p.id}` : "a Build mission's focus starter"} holds more than its start block`);
+  }
+  if (mission.project) {
+    const run = Object.values(mission.setup.run ?? {});
+    const written = Object.keys(mission.reference.programs ?? {});
+    for (const { id } of mission.programs) {
+      if (!run.includes(id)) problems.push(`${mission.id}: nothing runs its program ${id}`);
+      if (!written.includes(id)) problems.push(`${mission.id}: its reference doesn't write its program ${id}`);
+    }
   }
   if (mission.main && mission.n <= 40) {
     const changed = Object.keys(mission.reference.programs ?? {});

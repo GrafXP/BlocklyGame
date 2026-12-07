@@ -18,7 +18,7 @@ export async function seedCampaign(page, id, { done = false, query = "" } = {}) 
   const { ui } = await loadMessages(code);
   const word = (name) => translate(ui, code === "pseudo" ? "en" : code, name.key, name.params);
   const { world, library } = missionStart(mission, { word });
-  const completed = CAMPAIGN.slice(0, mission.n - (done ? 0 : 1)).map((m) => m.id);
+  const completed = CAMPAIGN.slice(0, CAMPAIGN.indexOf(mission) + (done ? 1 : 0)).map((m) => m.id);
   const save = makeSave({ content: { id: "campaign", version: 1 }, mission: id, world, library, checkpoint: world, progress: { completed } });
   await page.goto(`/?dev${query}`);
   await page.evaluate((text) => {

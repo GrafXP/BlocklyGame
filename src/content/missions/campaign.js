@@ -12,22 +12,35 @@ import { CHAPTER_11 } from "./chapter11.js";
 import { CHAPTER_12 } from "./chapter12.js";
 import { CHAPTER_13 } from "./chapter13.js";
 import { CHAPTER_14 } from "./chapter14.js";
+import { CHAPTER_15 } from "./chapter15.js";
+import { CHAPTER_16 } from "./chapter16.js";
 
-// The campaign (PLAN.md §9; docs/campaign-planv2.md): 105 missions in 21
-// chapters on the main path, and 15 lessons in three optional workshops, built
-// in delivery phases (“Review and delivery phases”); this is what's built so
-// far, chapters 1–14, missions 1–70. It took the first campaign's place on 18
+// The campaign (PLAN.md §9; docs/campaign-planv2.md, and from mission 71
+// docs/campaign-part2.md): missions 1–70 in chapters 1–14 on the first island,
+// then part two on the wide island, missions 71–100 in chapters 15–20, built in
+// delivery phases; this is what's built so far, chapters 1–16, missions 1–80,
+// and the free level after 30. It took the first campaign's place on 18
 // October 2026, the first campaign's missions and saves let go. A mission is
 //
-//   { id, n, chapter, main, workspace, watch?, focus, requires?, setup, goals,
-//     programs, blocks, reward?, look, problems?, predict?, scaffold?,
-//     reference, budget?, steps, milestone?, unlocks? }
+//   { id, n, chapter, main, island?, project?, workspace, watch?, focus, tools?,
+//     requires?, setup, goals, programs, blocks, reward?, look, problems?,
+//     predict?, scaffold?, reference, budget?, steps, milestone?, unlocks? }
 //
 // - id: "c2-m001"…"c2-m105" on the main path, "c2-a01"…"c2-a15" in the
-//   workshops: never the first campaign's ("m01"…), so an old save is never
-//   read as a new one. The words in missions.js go by it
-//   (missionKeys, index.js). n: its number, on the main path or in its
-//   workshops; chapter: its chapter's; main: whether it's on the main path.
+//   workshops, "c2-p01"… for a free level: never the first campaign's ("m01"…),
+//   so an old save is never read as a new one. The words in missions.js go by
+//   it (missionKeys, index.js). n: its number, on the main path or in its
+//   workshops, and a free level has none, so the plan's numbers stay as they
+//   are; chapter: its chapter's; main: whether it's on the main path.
+// - island: the island it's played on, "home" unless it says (islands.js):
+//   "wide" for part two.
+// - tools: what it offers beside the program library: "settings", a robot's
+//   settings (src/ui/session.js, rules).
+// - project: it's a free level: every program in it is the child's, each
+//   starting as the start block alone, with no job given and nobody told who
+//   does what; the focus is just the one its card opens first. A free level
+//   lies between two main-path missions: it names the one before it in
+//   `requires`, and the one after it names the free level.
 // - workspace: what the focus program holds as it opens: "build" (the start
 //   block alone: the child writes the program), "repair" (a whole program
 //   with a fault), "change" (a working program to change) or "explore" (no
@@ -81,15 +94,18 @@ const CHAPTERS_BUILT = [
   [12, CHAPTER_12],
   [13, CHAPTER_13],
   [14, CHAPTER_14],
+  [15, CHAPTER_15],
+  [16, CHAPTER_16],
 ];
 
-const ID = /^c2-(m|a)(\d+)$/;
+const ID = /^c2-(m|a|p)(\d+)$/;
 
 // Mission id `id`'s place: { main, n }, whether it's on the main path and its
-// number there (or in its workshops), or null for an id that isn't one.
+// number there (or in its workshops; null for a free level, which has none),
+// or null for an id that isn't one.
 export function placeOf(id) {
   const m = ID.exec(id);
-  return m ? { main: m[1] === "m", n: Number(m[2]) } : null;
+  return m ? { main: m[1] === "m", n: m[1] === "p" ? null : Number(m[2]) } : null;
 }
 
 export const CAMPAIGN = CHAPTERS_BUILT.flatMap(([chapter, missions]) =>
@@ -150,14 +166,17 @@ function ancestors(mission) {
 // every program has its one, and it can't be deleted.
 export const unlockedBlocks = (mission) => [...new Set([...ancestors(mission), mission].flatMap((m) => m.blocks))];
 
-// The mission to go on to once `mission` is done, with `completed` done too:
-// the first open one not done after it in the order of the map, else the first
-// open one not done before it; null when every open mission is done.
+// The mission to go on to once `mission` is done, with `completed` done too: a
+// free level left behind, for a child whose save was already past it when it
+// came to the game; else the first open one not done after it in the order of
+// the map, else the first open one not done before it; null when every open
+// mission is done. So such a child plays the free level next, and comes back
+// to where they were.
 export function nextMission(mission, completed) {
   const done = [...new Set([...completed, mission.id])];
   const open = CAMPAIGN.filter((m) => !done.includes(m.id) && isOpen(m, done));
   const at = CAMPAIGN.indexOf(mission);
-  return open.find((m) => CAMPAIGN.indexOf(m) > at) ?? open[0] ?? null;
+  return open.find((m) => m.project) ?? open.find((m) => CAMPAIGN.indexOf(m) > at) ?? open[0] ?? null;
 }
 
 // The first mission not yet done that's open, to start the campaign at.

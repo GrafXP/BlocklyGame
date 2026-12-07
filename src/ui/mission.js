@@ -42,6 +42,16 @@ import { picture, placePicture } from "./pictures.js";
 
 const LADDER = ["look", "think", "try"];
 
+// The words above mission `mission`'s title: its chapter and number, or that
+// it's a free level, which has no number; "" for the slice, which has neither.
+export function chapterLine(mission) {
+  if (mission.project) return t("mission.chapterFree", { chapter: mission.chapter });
+  return mission.n ? t("mission.chapter", { chapter: mission.chapter, n: mission.n }) : "";
+}
+
+// The words that say mission `mission` is being played again.
+export const replayLine = (mission) => (mission.project ? t("mission.replayingFree") : t("mission.replaying", { n: mission.n }));
+
 // How far a slice-like mission (with `progress`) has got in `world`: how many
 // of the `item` its building needs it has (`have` of `need`), the work on it
 // under way ({ done, total } in steps, or null), and whether it's `done`.
@@ -167,6 +177,14 @@ function goalView(world, goal, size = 32) {
       pictures = pics("memory");
       label = t("goal.remembers", { robot: nameOf(world, goal.robot), have, need });
       break;
+    case "fallen":
+      pictures = picture(placePicture(goal.at), { there: done, size: Math.round(size * 1.25) });
+      label = t("goal.fallen", { place: nameOf(world, goal.at) });
+      break;
+    case "knocked":
+      pictures = pics("rival");
+      label = t("goal.knocked", { have, need });
+      break;
   }
   const notes = [];
   if (goal.exact) notes.push(t("goal.exact"));
@@ -175,6 +193,7 @@ function goalView(world, goal, size = 32) {
   if (goal.type === "steady") notes.push(goal.after ? t("goal.steadyNote", { name: nameOf(world, goal.after) }) : t("goal.steadyAlone"));
   if (goal.type === "remembers") notes.push(t("goal.remembersNote"));
   if (goal.safe) notes.push(t("goal.safe", { robot: nameOf(world, goal.safe) }));
+  if (goal.hold) notes.push(t("goal.hold", { place: nameOf(world, goal.hold) }));
   return { pictures, label, note: failed ? t("goal.failed") : notes.join(" "), done, failed };
 }
 
@@ -228,11 +247,11 @@ export function createMissionCard(el, bin, { mission, kept, replay = false, next
   kept.explained ??= false;
 
   el.innerHTML = `<div class="mission-head">
-      ${mission.n ? `<p class="mission-chapter">${esc(t("mission.chapter", { chapter: mission.chapter, n: mission.n }))}</p>` : "<span></span>"}
+      ${chapterLine(mission) ? `<p class="mission-chapter">${esc(chapterLine(mission))}</p>` : "<span></span>"}
       ${iconButton("close", t("inspector.close"), { attrs: `data-drawer="mission"` })}
     </div>
     <h2 class="mission-title">${esc(missionText(key("title")))}</h2>
-    ${replay ? `<p class="mission-replay">${esc(t("mission.replaying", { n: mission.n }))}</p>` : ""}
+    ${replay ? `<p class="mission-replay">${esc(replayLine(mission))}</p>` : ""}
     <p class="mission-goal">${esc(missionText(key("goal")))}</p>
     ${has("setup") ? `<p class="mission-setup">${esc(missionText(key("setup")))}</p>` : ""}
     ${isSlice ? `<div class="mission-progress" role="img"></div><p class="mission-building idle"></p>` : `<ul class="mission-goals" aria-label="${esc(t("mission.goals"))}"></ul>`}

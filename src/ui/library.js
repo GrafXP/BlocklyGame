@@ -2,7 +2,7 @@ import { display, formatList, t } from "../i18n/index.js";
 import { esc } from "./dom.js";
 import { icon, iconButton, num } from "./icons.js";
 import { identityMark } from "./inspector.js";
-import { COMMANDS, canRunProgram, choose, createProgram, currentLibrary, duplicateProgram, libraryChanged, nameProgram, peekWorld, programUse, putAway } from "./session.js";
+import { COMMANDS, canRunProgram, choose, createProgram, currentLibrary, duplicateProgram, isRivalProgram, libraryChanged, nameProgram, peekWorld, programUse, putAway } from "./session.js";
 import { changeWords } from "./setup.js";
 
 // The program library (PLAN.md §5, §11 Phase 6), in the panel on the left:
@@ -31,7 +31,7 @@ export function createLibraryPanel(host, { onEdit }) {
   function targets(world, id) {
     const robots = world.entities.filter((e) => e.kind === "robot");
     const out = [];
-    if (robots.some((e) => canRunProgram(e.id, id))) for (const r of world.roles) out.push([`role:${r.id}`, t("library.giveTeam", { team: display(r.name) })]);
+    if (robots.some((e) => canRunProgram(e.id, id))) for (const r of world.roles.filter((it) => it.side !== "opponent")) out.push([`role:${r.id}`, t("library.giveTeam", { team: display(r.name) })]);
     const types = [...new Set(world.entities.filter((e) => e.kind === "building").map((e) => e.type))].sort();
     for (const type of types) {
       const one = world.entities.find((e) => e.type === type);
@@ -82,6 +82,13 @@ export function createLibraryPanel(host, { onEdit }) {
         `<span class="lib-give-buttons">${iconButton("check", t("library.ok"), { attrs: `data-lib="give-ok"`, className: "small primary" })}${iconButton("close", t("library.cancel"), { attrs: `data-lib="give-cancel"`, className: "small" })}</span></div>`;
     }
     const action = (name, act, words, extra = "") => iconButton(name, words, { attrs: `data-lib="${act}"${extra}`, className: "small" });
+    // The rival's: to read, or copy for one's own, and nothing more.
+    const theirs = isRivalProgram(doc.id);
+    if (theirs)
+      return (
+        `<li class="lib-program rival" data-program="${esc(doc.id)}">${title}<p class="lib-for">${icon("opponent", 16)}<span>${esc(t("library.rival"))}</span></p>${runners}` +
+        `<div class="lib-actions">${action("blocks", "edit", t("library.read"))}${action("copy", "duplicate", t("library.duplicate"))}</div></li>`
+      );
     return (
       `<li class="lib-program" data-program="${esc(doc.id)}">${title}${runners}${shared.join("")}` +
       `<div class="lib-actions">` +

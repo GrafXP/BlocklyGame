@@ -1,8 +1,8 @@
 # BlocklyBots: campaign plan v2
 
-18 October 2026 · Ages 7–9 · Content specification. Reviewed against the engine on 18 October 2026 (see [Review and delivery phases](#review-and-delivery-phases)); delivery phases 1, 2 and 5, the v2 infrastructure, the foundation and construction (missions 01–30), are implemented, and v2 replaced v1 as the game's campaign the same day; phase 6 and chapters 9–12 of phase 7 (missions 31–60: water, energy, Supply and industry) followed on 21 October 2026, and phase 9, chapters 13–14 (missions 61–70: guards), on 22 October 2026; the rest is proposed
+18 October 2026 · Ages 7–9 · Content specification. Reviewed against the engine on 18 October 2026 (see [Review and delivery phases](#review-and-delivery-phases)); delivery phases 1, 2 and 5, the v2 infrastructure, the foundation and construction (missions 01–30), are implemented, and v2 replaced v1 as the game's campaign the same day; phase 6 and chapters 9–12 of phase 7 (missions 31–60: water, energy, Supply and industry) followed on 21 October 2026, and phase 9, chapters 13–14 (missions 61–70: guards), on 22 October 2026; the free level after mission 30 was added on 31 October 2026. Missions 71–105 were discarded on 6 December 2026 and replaced by [campaign part two](campaign-part2.md); workshops A–C remain proposed
 
-This plan reworks the [40-mission campaign](campaign-plan.md) into a gradual route from a first instruction to the full economy and computer opponent in [SKIRMISH_PLAN.md](../SKIRMISH_PLAN.md). It proposes **105 main-path missions in twenty-one chapters, plus 15 optional lessons in three programming workshops**. This is a working itinerary, not a mission limit: split a lesson again whenever playtesting reveals two unfamiliar ideas competing for attention.
+*Missions 71–105 of this plan were discarded on 6 December 2026 (see [Missions 71–105: discarded](#missions-71105-discarded)); [campaign part two](campaign-part2.md) replaces them.* This plan reworks the [40-mission campaign](campaign-plan.md) into a gradual route from a first instruction to the full economy and computer opponent in [SKIRMISH_PLAN.md](../SKIRMISH_PLAN.md). It proposes **105 main-path missions in twenty-one chapters, plus 15 optional lessons in three programming workshops**. This is a working itinerary, not a mission limit: split a lesson again whenever playtesting reveals two unfamiliar ideas competing for attention.
 
 The early campaign centres on **one robot, one building, or one visible delivery at a time**. Missions 1–25 teach instructions, loops, decisions, and concrete material handling. Shared programs, per-robot settings, shared edits, and individual copies move from missions 21–24 to **81–84**, after the full peaceful economy. Mission 85 introduces reasoning about another helper's incoming delivery. The message workshop moves from an after-25 option to **an optional continuation after 85**. Children can build and enjoy a complete peaceful settlement before learning team management or communication.
 
@@ -16,7 +16,7 @@ This document specifies the proposed v2 campaign. It does not renumber the imple
 
 - A mission introduces **one main idea**. A new resource name, a recipe, a new interface, and a new programming structure each consume attention. Do not introduce all four together.
 - **The child writes the focus program.** Most missions begin with only When Started in that workspace. Explain the job, the available materials, and the relevant rule in the briefing; let the child choose blocks and put them in order. A short demonstration of a new block lives beside the workspace and does not insert a solution. Familiar travel, unloading, loops, and conditions are no longer filled in by default.
-- **One editable program through mission 40.** The child controls one robot or building in each lesson. Other workers may demonstrate a familiar action, but their programs already work, use explicit places, and need no assignment, settings, synchronization, or repair. Show the selected worker's immediate input and output first; a whole-chain overview is optional.
+- **One editable program through mission 40.** The child controls one robot or building in each lesson. Other workers may demonstrate a familiar action, but their programs already work, use explicit places, and need no assignment, settings, synchronization, or repair. Show the selected worker's immediate input and output first; a whole-chain overview is optional. The one exception is the [free level after 30](#free-level-your-own-factory), where every program on the island is the child's, as a project of everything so far rather than a lesson.
 - **Separate a busy world from managing a team.** Through 80, supplied support jobs belong to individual entities; changing the focus program affects only that entity. Use literal source/item/destination choices in blocks, not `my Source` settings or a shared library. From 41, a project may offer a second independent edit in a separate pictured step, after the first outcome is understood. Do not make children trace several instruction pointers or decide who waits for whom to pass these lessons.
 - **Delay communication deliberately.** Team tools first appear in 81–85, on a small peaceful island with familiar goods. Messages, inboxes, request/reply, and cross-program waiting appear only in workshop C after 85. Stock waits and supplied production support suffice everywhere on the main path; communication is never a sandbox or skirmish prerequisite.
 - Use a repeating progression: learn a block's meaning → write a small program → test or repair → solve a fresh task with familiar blocks. Keep prepared faulty programs for actual debugging lessons and working programs when the lesson is specifically about changing or sharing one. Chapter projects ask children to author a complete useful job. Background programs handle only work outside the stated learning task.
@@ -61,7 +61,7 @@ Help is available from the start but opens only when requested: **Look** identif
 | 3. A Working Island | 11–15 | Make, Pick Up, one delivery into a building, Forever | Bridge opens; basic free play |
 | 4. Look Before You Act | 16–20 | Stock, If/Else, Wait Until, feedback | A useful reserve |
 | 5. One Helper, Useful Jobs | 21–25 | Stone, mixed baskets, pictured recipes, deliveries in stages | First kits; expanded solo sandbox |
-| 6. Make Room to Grow | 26–30 | Placement, construction bills, local materials, access | Build and use a workshop |
+| 6. Make Room to Grow | 26–30, then a free level | Placement, construction bills, local materials, access; then the whole economy so far, every program the child's | Build and use a workshop |
 | 7. Water Makes Things Grow | 31–35 | Spring versus well, water deliveries, farms | A working food chain |
 | 8. Energy for More Helpers | 36–40 | Charge packs, paid helper assembly, recovery | First settlement economy |
 | 9. Supply What Is Needed | 41–45 | One helper's Supply, sources, finite orders, shelf room | A dependable supplier |
@@ -70,16 +70,12 @@ Help is available from the start but opens only when requested: **Look** identif
 | 12. Keep the Factory Flowing | 56–60 | Recipe readiness, batch targets, one missing route, buffers | Working industry with supplied support |
 | 13. Meet the Guards | 61–65 | Guard, Advance, free repair, repeated danger decisions | A guard that returns safely |
 | 14. Back to Work Safely | 66–70 | Reboot, paid guards, individual destinations, danger sensing | Protect a production route |
-| 15. Gold and Clever Parts | 71–75 | Gold, fair smelter scheduling, gears, circuits | All six resource families connected |
-| 16. Improve the Settlement | 76–80 | Bigger baskets, stronger shields, one-time improvements | Peaceful full-economy project |
-| 17. Ready for a Team | 81–85 | Shared programs, settings, shared edits, own copies, incoming deliveries | First deliberately managed helper team |
-| 18. Prepare a Skirmish | 86–90 | Population targets, faster repair, rallying, camp objective, opponent inspection | Understand the match |
-| 19. Play and Recover | 91–95 | Supported matches, setbacks, home/central routes, expansion choices | Win a working-industry match |
-| 20. Manage the Full Economy | 96–100 | Full-economy Practice, bottlenecks, investment, safe editing | A resilient full settlement |
-| 21. Your Island Strategy | 101–105 | Choose, bootstrap, rehearse, debug, play | Full skirmish finale |
+| 15–20 | 71–100 | *Discarded 6 December 2026; replaced by* [campaign part two](campaign-part2.md): the wide island, team programs and settings, the rival, test battles, the full economy | |
 | Workshop A. Remember the Job | A01–A05 | Local variables and counted orders | Optional after 60; no team tools needed |
 | Workshop B. Make Your Own Blocks | A06–A10 | Procedures and one typed input | Optional after 60; independent of A01–A05 |
-| Workshop C. Talk and Work Together | A11–A15 | Individual messages and system projects | Optional after 85; independent of A01–A10 and combat |
+| Workshop C. Talk and Work Together | A11–A15 | Individual messages and system projects | Optional after 75, where part two teaches teams (formerly after 85); independent of A01–A10 and combat |
+
+*Since 6 December 2026, this map holds for missions 1–70 and the workshops only. The routes and unlocks after 70 described here and in the chart below belong to the discarded missions; part two's map is in [campaign-part2.md](campaign-part2.md).*
 
 The child can stop at several satisfying points. Keep basic free play after 15 and an expanded solo sandbox after 25. Add peaceful energy templates after 40, industry after 60, guard practice after 70, and the full peaceful economy after 80. A peaceful template identifies its independent background jobs and offers an empty focus program with a pictured task; a fully working demonstration is a separate choice. Team tools are not needed to enjoy it. After 85, offer shared-job tools and the message workshop as further choices. Mission 91 opens First settlement Practice, 95 opens Working industry Practice, and 96 opens Full skirmish Practice. Do not require the finale or optional workshops to revisit those modes. Economy preset and opponent difficulty are separate: the full economy works with Practice; Friendly and Challenge are optional replay choices.
 
@@ -462,6 +458,18 @@ These adapt the original foundation around one editable worker. Missions 13–15
 - **Setup and support:** Provide a working sawmill and wood collector, six raw wood, three raw stone, and a valid site. Background site behavior builds once then makes one kit. Display separate building and kit bills; the selected courier has no prepared route.
 - **Player task:** Write the complete delivery job in two pictured stages, accounting for consumed building materials before supplying the kit.
 - **Success / observe:** Four planks/two stone build the workshop; two more planks/one stone make a kit. “Which pieces became the building, and which became the kit?” Construction does not silently leave its consumed inputs available. *As built:* one goal, the kit made, which the workshop can only make once it's built.
+
+#### Free level: Your Own Factory
+
+“This one is all yours! Four robots, the sawmill and the workshop have no jobs yet. Tap each one and press Edit program to write its job. A kit takes two planks and one stone, and planks are made from wood. You decide who does what.”
+
+- **Workspace:** Build, for every program.
+- **Learn:** Nothing new. The child plans and writes the whole economy so far, wood to planks, planks and stone to kits, and decides who does what.
+- **Setup and support:** The workshop stands built. Robo 1–4 start at the camp: enough for one on each route (wood, planks, stone, kits). All six programs are the start block alone, and there is no background support. The deposits hold more than the bill: 12 wood, growing back, and 8 stone, for a bill of 10 and 5.
+- **Player task:** Write every robot's and building's job, in any order, running the island between them. Any way of sharing the work out counts: for ever or counted, one robot on each route or fewer robots doing more.
+- **Success / observe:** Five kits unloaded into the depot, the most the island makes so far. “How does a piece of wood from the grove end up in a kit in the depot?” A robot can block itself by carrying what no one else can make room for, and three trips of two kits wait for a sixth: both are the child's own to find, with Pause, the overview and the hints.
+
+*Decided 31 October 2026:* it has no mission number, so 31–105 stay as they are here; the map shows a star. It is the one level before 41 with more than one editable program, and mission 31 opens once it's done. “Show me the whole program” offers each of its six programs, so it can't block a child who needs that help. A child whose save was already past 30 when it arrived keeps everything, and plays it next, after the mission they're on, then comes back to where they were; a campaign finished at 70 has it to play. Its id is `c2-p01`, its `project` flag makes it a free level (src/content/missions/campaign.js).
 
 ### Chapter 7 — Water Makes Things Grow
 
@@ -879,376 +887,9 @@ These adapt the original foundation around one editable worker. Missions 13–15
 - **Player task:** Choose a protection area and author the full shield-aware guard job, then test it through the raid and completed production.
 - **Success / observe:** Two new iron batches finish after the raid has run its course, the player's camp remains active, and interrupted workers recover. “Which delivery did the guard help?” Unlock guard practice; no opponent-camp victory is required yet. *As built (22 October 2026):* there's no camp guard: the camp stands by the well, and its guard would protect the route by itself. The smelter has the ore and charcoal for two batches, Robo 1 carries water from the well, and the raid is one visitor, with two segments, advancing on the well. The goal is two batches made with Robo 1 never hit (`made` with `safe`): guarding the crossing does it, or the well; guarding the camp doesn't. Guard practice isn't there yet, as peaceful templates aren't (mission 40).
 
-### Chapter 15 — Gold and Clever Parts
+### Missions 71–105: discarded
 
-#### 71. Find Gold Ore
-
-“Bring two gold ore from the home deposit to the smelter. Gold ore is collected like iron ore, but has its own picture. This is a safe delivery trip; making the bar comes later.”
-
-- **Workspace:** Build.
-- **Learn:** Gold is the sixth raw resource family and has its own ore picture.
-- **Setup and support:** One helper at camp and a short safe gold source. The smelter's production is parked and iron inputs are empty. No collector program is supplied.
-- **Player task:** Write the complete two-item gold-ore collection and delivery.
-- **Success / observe:** Two gold ore arrive. “Which ore did this trip carry?” No contested mining or opponent pressure accompanies the first gold lesson.
-
-#### 72. A Gold Bar
-
-“The smelter holds two gold ore, one charcoal, and one water. Program it to make one gold bar. A gold batch makes one bar, while an iron batch makes two.”
-
-- **Workspace:** Build.
-- **Learn:** The same smelter supports another recipe with a different output quantity.
-- **Setup and support:** Stage the full gold recipe with output room and keep iron production inactive. Show both output quantities side by side.
-- **Player task:** Write one gold-production action and compare its paid batch with iron.
-- **Success / observe:** One paid gold batch yields one bar. “Do both recipes make the same number?” Keep iron production inactive until recipe selection is taught next.
-
-#### 73. Give Both Metals a Turn
-
-“The smelter owes us two iron bars and one gold bar. Iron's ingredients are here, but gold ore arrives later. Repair the program so waiting for gold does not stop iron, and both orders finish.”
-
-- **Workspace:** Repair.
-- **Learn:** A missing recipe must not block another ready recipe forever.
-- **Setup and support:** A complete faulty production loop attempts gold unconditionally before the iron check. Each recipe has a complete finite stock-target wrapper. Announced delayed-gold and fully supplied trials have sufficient shared inputs and room. No missing socket or offending block is highlighted.
-- **Player task:** Trace the blocking action and repair the readiness decisions while retaining finite targets; test both recipes completing.
-- **Success / observe:** Iron completes while gold is absent; after its announced delivery, both targets fill without starvation. “Which block was holding the whole program?” Explain why this uses two checks rather than an Else that always favors iron. Two readiness checks alone do not guarantee fairness under shared-input scarcity; the supplied target wrappers prevent repeatedly feeding one finished order.
-
-#### 74. Make Gears
-
-“The forge has one iron bar. Program it to make two gears. Gears are parts we can use to improve our robots.”
-
-- **Workspace:** Build.
-- **Learn:** The forge adds a processing stage for improvements.
-- **Setup and support:** A prebuilt forge, one iron bar, and output room. Show the bar-to-gears recipe and its smelter source; no transport task is added.
-- **Player task:** Write the forge's one-batch gear program.
-- **Success / observe:** One bar becomes two gears. “Where was the bar made?” No new transport block is needed.
-
-#### 75. Make Circuits
-
-“The electronics lab needs one gold bar and one iron bar to make two circuits. Both bars are waiting at the marked smelter shelves. Program one helper to bring them; the lab already knows its recipe.”
-
-- **Workspace:** Build.
-- **Learn:** The electronics lab combines one gold bar and one iron bar into two circuits.
-- **Setup and support:** Prebuild the lab with a one-batch background program. Stage the bars at the named source shelves. The selected helper starts empty; no bar courier or route is prepared.
-- **Player task:** Plan and write the complete two-metal delivery with one helper.
-- **Success / observe:** One gold and one iron are delivered and become two circuits. “Which two metal paths meet here?” Count actual deliveries and a completed batch.
-
-### Chapter 16 — Improve the Settlement
-
-#### 76. One More Basket Space
-
-“Give our helpers one more basket space. The workshop already has the price: two gears, one circuit, and two charge packs. Program it to buy the basket improvement once.”
-
-- **Workspace:** Build.
-- **Learn:** A paid improvement changes every eligible robot on one side, once.
-- **Setup and support:** Stage the exact bill at the workshop. Show two friendly helpers and one opponent for comparison; a background later assembly demonstrates that a new helper benefits too.
-- **Player task:** Write the one-time improvement program and check who gains capacity.
-- **Success / observe:** The cost is paid once and player helpers gain a third slot. A supplied later helper assembly shows inheritance. “Who received the extra space?” The upgrade creates no carried items.
-
-#### 77. Use the New Space
-
-“Your helper now has three basket spaces. Bring two planks from the sawmill and one stone from the pit to the workshop in one load. The workshop already knows how to turn them into a kit.”
-
-- **Workspace:** Build.
-- **Learn:** Revisit a familiar delivery after its physical limit changes.
-- **Setup and support:** Clearly stage the completed basket improvement and required source stock. Only the workshop's kit program is prepared; the helper has no route.
-- **Player task:** Write the complete mixed three-item collection and delivery without unloading early.
-- **Success / observe:** A single mixed three-item load pays that kit's recipe. “Which extra trip did the new space save?” Compare pictures with the old two-slot basket; do not silently change ordinary collectors to a three-item load in unupgraded missions.
-
-#### 78. Stronger Shields
-
-“Give our guards one more shield space. The workshop has two gears, two circuits, and two charge packs to pay for it. Program the shield improvement, then watch how repairing fills a damaged shield.”
-
-- **Workspace:** Build.
-- **Learn:** A second improvement increases guard shield capacity.
-- **Setup and support:** Stage the bill, healthy and damaged friendly guards, and a passive opponent comparison. Background repair and later guard assembly demonstrate the agreed current-versus-maximum rule, including on the peaceful route. No combat program needs editing.
-- **Player task:** Write the one-time shield-improvement instruction and observe capacity, repair, and inheritance.
-- **Success / observe:** Only player guards gain the new maximum, once, with no unintended heal; free repair can fill the new maximum. A supplied new guard also inherits it. “Did the picture show a new space or a repair?” Lock the exact shared shield rule before implementing this fixture.
-
-#### 79. Already Improved
-
-“Let the workshop improve baskets once, then make kits. Improvement Finished tells it whether that purchase is already done. Write a job that checks before choosing what to do next.”
-
-- **Workspace:** Build.
-- **Learn:** Improvement Finished? distinguishes a one-time project from repeatable work.
-- **Setup and support:** Announced not-yet-improved and already-improved fixtures have sufficient inputs and output room. Explain the sensor separately; no loop, condition, or branches are placed.
-- **Player task:** Author the repeated improvement-status decision and its purchase/production behaviors, then test both starting states.
-- **Success / observe:** Both trials make a kit; the first pays for one upgrade, the second pays for none. “What should happen the next time it looks?” Do not require repeatedly attempting an already completed purchase.
-
-#### 80. The Clever Factory
-
-“Choose bigger baskets or stronger shields. Bring the pictured parts and charge packs to the workshop to pay for your choice. Other workers make them from the island's raw resources; write your helper's whole delivery plan.”
-
-- **Workspace:** Build.
-- **Learn:** Connect all six resource families to one useful outcome.
-- **Setup and support:** Prebuild production with empty processed stores and independent background raw-input, production, and kit jobs. The chosen improvement determines the visible workshop bill and its one-time background purchase. The final courier starts unprogrammed; display sources for gears, circuits, and packs.
-- **Player task:** Choose the improvement and author every required pickup, load, and delivery, watching newly made parts reach the bill.
-- **Success / observe:** Newly gathered wood, water, food, iron ore, and gold ore feed a paid improvement; a supplied stone route also completes a fresh kit, keeping the construction family visible. Every required intermediate is actually made. “What did gold help us change?” Unlock the full peaceful economy.
-
-### Chapter 17 — Ready for a Team
-
-Return to a small peaceful island with wood, stone, and short trips. This chapter follows mission 80 but uses no advanced recipes or opponents. Hide the larger factory so the new difficulty is managing instructions across two helpers. Missions 81–84 relocate the original shared-job lessons; 85 adds a first explicit incoming-delivery comparison. No messages are needed.
-
-#### 81. Two Helpers, One Plan
-
-“These two helpers need the same stone-delivery job. Give both the working plan in the library. They share instructions, but each robot takes its own trips and may be on a different step.”
-
-- **Workspace:** Explore.
-- **Learn:** Two robots can use one shared program.
-- **Setup and support:** Provide one complete two-trip, one-stone program because assignment is the new concept. Two empty helpers start at different distances; show the assignment preview naming both.
-- **Player task:** Assign the shared job, run it, and compare individual progress and completed deliveries.
-- **Success:** Each helper completes two deliveries, for four new stone at the depot.
-- **Hint / talk:** “They share instructions. Must they be on the same block?” Compare their highlights only now, after practising individual jobs throughout the economy.
-
-#### 82. Same Plan, Different Places
-
-“Send one helper's stones to camp and the other's to the depot. Their shared plan uses my Destination to read each robot's own choice. Change those choices, then try the source and item choices in separate small rounds.”
-
-- **Workspace:** Change.
-- **Learn:** A per-robot setting supplies a choice to a shared program.
-- **Setup and support:** A complete shared stone-collector program uses my Destination. Both helpers' destinations start unchosen, so the starting world cannot meet the goal. Later announced trials introduce my Source and my Item individually, keeping the other choices configured. No filled destination answer is highlighted.
-- **Player task:** Configure the two destinations, then the supported source/item trials, and verify each robot follows its own choices.
-- **Success:** Both helpers deliver their pictured orders to their own destinations; the later trials also collect the configured materials.
-- **Hint / talk:** “Which choice belongs to this helper?” If changing one setting is not yet clear, repeat that trial before introducing another. No child-defined procedure input is needed.
-
-#### 83. One Edit Helps Everyone
-
-“Both helpers use this one-item collection plan. Change it so each brings two pieces on a trip. Before Apply, check which robots will receive your shared edit.”
-
-- **Workspace:** Change.
-- **Learn:** Applying an edit to a shared program updates everyone assigned to it.
-- **Setup and support:** Two configured collectors share a complete one-item trip, paused with empty baskets. Show the affected-helpers preview but do not highlight Pick Up or prescribe a replacement fragment.
-- **Player task:** Decide how to change the carried amount, edit once, and test both full-basket deliveries.
-- **Success:** Both helpers use the revised shared program and complete a two-item delivery of their configured material.
-- **Hint / talk:** “Who will use this change?” Compare both baskets. Restart from a clean mission checkpoint for comparisons; cargo-preserving live edits have their own later lesson in 99.
-
-#### 84. A Special Job for One
-
-“Both helpers currently keep collecting. Make one helper stop after a single trip while the other keeps working. An individual copy gives one helper a plan you can change without changing its friend's plan.”
-
-- **Workspace:** Change.
-- **Learn:** An individual copy can change without changing the shared original.
-- **Setup and support:** Two paused helpers with empty baskets share a complete Forever collector. Explain the own-copy control and preview; the behavioral edit is left to the child.
-- **Player task:** Create an individual copy for the chosen helper, change its stopping behavior, and verify the other still repeats.
-- **Success:** The special helper completes one trip and stops; the other completes at least two using the unchanged shared program.
-- **Hint / talk:** “Is this change for everyone or just this helper?” Returning to the shared job is an optional experiment, not another required assignment task.
-
-#### 85. Is More Already Coming?
-
-“The farm needs one bucket of water. Write a job that brings it only if it is still needed; Needs also notices a bucket another helper is already bringing. Test an empty route and a route with a bucket on the way.”
-
-- **Workspace:** Build.
-- **Learn:** Needs accounts for goods already promised by another courier as well as goods on the shelf.
-- **Setup and support:** Use the one-water farm target from 43 with production parked. A second helper is background support only in the claimed-delivery trial. Show its incoming bucket, and leave the focus helper's program empty in both trials.
-- **Player task:** Author the Needs decision and Supply behavior, predict both trials, and test that exactly one bucket arrives.
-- **Success:** The unclaimed trial sends water; the claimed trial avoids an extra delivery. Each farm receives exactly its one required bucket through completed deliveries.
-- **Hint / talk:** “Is it missing, or is somebody already bringing it?” Do not expose reservation arithmetic. Unlock optional message workshop C; this comparison uses stock and delivery observations, without a Send or Wait For Message block.
-
-### Chapter 18 — Prepare a Skirmish
-
-#### 86. How Many Robots Belong to Us?
-
-“Grow our helper team to the number shown on the goal card. Helpers being built or rebooting already count, even when they are not standing at camp. Program camp to check the count before making another helper.”
-
-- **Workspace:** Build.
-- **Learn:** Population counts include robots assembling or rebooting, not just those standing nearby.
-- **Setup and support:** Small target trials plus a full-limit fixture with one rebooting robot. Show active, assembling, and rebooting slots, enough paid inputs, and a known delivery job for new helpers. The camp's control program is empty.
-- **Player task:** Write the population comparison, paid assembly action, and repeated check, then test against over-assembly.
-- **Success / observe:** Paid assembly fills the chosen target without an extra robot; the full-limit fixture starts no additional assembly. “Does a rebooting helper still have a place?” Reservations are shown and counted once; a full-cap wait is valid feedback, not an error.
-
-#### 87. Spend a Pack on Repair?
-
-“This robot is at camp with a damaged shield. Try spending one charge pack to repair faster, then compare with a free repair. It can still recover when the pack shelf is empty.”
-
-- **Workspace:** Explore.
-- **Learn:** A pack can shorten recovery without making recovery depend on packs.
-- **Setup and support:** One damaged robot at camp and two announced recovery fixtures: paid acceleration and zero-pack basic repair. Other programs are parked. The recovery choice and timing must follow the agreed shared implementation.
-- **Player task:** Choose each recovery option, observe its payment and duration, and compare the completed repairs.
-- **Success / observe:** Both recover; only the fast option consumes one pack and it completes sooner under the same simulation conditions. “What else might that pack help us make?” This is an operation-choice lesson; its exact interface and timing depend on the shared recovery implementation.
-
-#### 88. Meet at the Flag
-
-“Gather three guards at a safe flag before their next job. Their shared plan already tells them to guard the flag. Place it where they can reach it, and check that all three arrive.”
-
-- **Workspace:** Explore.
-- **Learn:** A rally flag names a place for a squad.
-- **Setup and support:** Three assembled guards share a complete Guard Rally Flag job. Flag placement and actual arrival are the focus; display arrivals separately from the population row.
-- **Player task:** Place the flag, run the gathering, and inspect the three guards at its area.
-- **Success / observe:** All three guards reach the rally area and keep watching it. “Are all the robots counted at camp ready here yet?” Do not use population alone as proof of arrival or assembly completion. Sending them onward is the next lesson.
-
-#### 89. The Other Camp
-
-“Win this practice encounter by bringing the other camp's shield to zero. Write your squad's job to advance toward that camp and return home for repair when shields are low. Your own camp must keep its shield.”
-
-- **Workspace:** Build.
-- **Learn:** A skirmish is won by reducing the opposing camp's shield to zero while protecting one's own.
-- **Setup and support:** A gathered healthy squad, a weak practice camp, and no active enemy economy. Pin both camp shields and explain win, loss, and draw. The squad's shared program contains only Start.
-- **Player task:** Author the full advance-and-repair behavior, assign it to the squad, and run the encounter.
-- **Success / observe:** The opponent camp reaches zero through completed hits and the player's camp remains active. “Which shield decides the match?” Show defeat and draw explanations in the result help, without forcing the child to lose a tutorial.
-
-#### 90. See What the Computer Is Doing
-
-“Look at the opponent's program to find which route its guard is approaching. Then write your defender's job to protect that route until our courier finishes its delivery. You can inspect the opponent's instructions, but only change your own.”
-
-- **Workspace:** Build.
-- **Learn:** The visible opponent runs inspectable programs but belongs to another side.
-- **Setup and support:** A small opponent settlement with paid stocks and one announced advancing guard; a friendly courier has its background delivery. The opponent is read-only. The player's focus guard starts unprogrammed.
-- **Player task:** Inspect the opponent's route, choose a defense place, and write a complete protection-and-repair job.
-- **Success / observe:** The announced visit resolves and a marked courier delivery completes with the player's camp active. “Which plan can you change?” Pause and Step advance or freeze both sides together.
-
-### Chapter 19 — Play and Recover
-
-#### 91. Your First Practice Match
-
-“Win your first Practice match while our workers keep the settlement running. Write your guards' jobs to protect useful routes, repair, and approach the other camp. This short match includes the iron needed to make guards.”
-
-- **Workspace:** Build.
-- **Learn:** Combine the camp objective with supported economy and guard decisions.
-- **Setup and support:** Use First settlement with independent working food/energy/construction and paid assembly support. Display the finite iron allowance and generous raid announcements. Begin the player-controlled defender and advancing squad programs at Start; full worked guard plans are optional help.
-- **Player task:** Author and assign the guard behaviors, choose their places, and adjust the plan during a paid match.
-- **Success / observe:** Win by camp shields under the real paid resource rules. “Which program change helped?” Announce that iron was supplied for this short lesson; never imply that this preset has a self-sustaining metal chain. Unlock its replayable Practice mode.
-
-#### 92. A Setback Is Part of the Match
-
-“A courier is rebooting, and the fuel station is waiting for its deliveries. Its delivery job will return with it. Inspect the threatened route and change the defender's job so the courier can safely supply two fuel batches.”
-
-- **Workspace:** Change.
-- **Learn:** Repair the economy's interruption instead of replacing all its programs.
-- **Setup and support:** An explained mid-match fixture has a rebooting courier, waiting fuel station, and long recovery gap. Display initial damage and stock. A working defender plan is present for the specific mid-match change; courier recovery is background behavior.
-- **Player task:** Use waiting and danger evidence to change protection where useful, then observe recovery and completed pack deliveries.
-- **Success / observe:** After reboot, two fuel batches finish and their packs reach consumers while camp stays active. “Did it need a new robot, a safe route, or time to return?” No scripted extra gift resolves the shortage.
-
-#### 93. Safe Supplies or a Shorter Route?
-
-“Choose water from the safe home well or the faster central spring. Program the chosen delivery so the smelter can finish two batches. The central route is exposed during the announced visit; camp must stay safe whichever route you choose.”
-
-- **Workspace:** Build.
-- **Learn:** Home sources are viable; central sources offer a travel or throughput advantage with exposure.
-- **Setup and support:** Keep the rest of industry and basic defense working. Offer both viable sources with pictures explaining Pick Up versus Collect; no Collector or Supplier preset is selected. The focus helper starts at Start.
-- **Player task:** Choose a source, author the complete water-supply job, and test it through the announced encounter.
-- **Success / observe:** Either route delivers enough water for two marked iron batches while camp survives the encounter. “What did your choice change?” Neither speed nor using the contested resource is required for success.
-
-#### 94. More Help or Another Guard?
-
-“Our materials can pay for another helper or another guard. Choose which would help this route through the next two visits. Program the matching building to make your choice, then see whether the pictured delivery order finishes.”
-
-- **Workspace:** Build.
-- **Learn:** Limited materials create a choice between economic growth and immediate protection.
-- **Setup and support:** A working-industry fixture has affordable choice bills, existing job options, basic recovery, and minimum defense supporting either strategy. The selected assembly program starts at Start; no gold chain is required.
-- **Player task:** Choose an investment, write the paid assembly control, and assign the new robot's familiar job.
-- **Success / observe:** The two announced visits resolve, camp remains active, and the marked supply order completes. “What did you spend, and what became easier?” Accept both tested strategies and other valid programs.
-
-#### 95. A Working-Industry Match
-
-“Win a Practice match using iron made here, instead of a supplied iron allowance. Write the smelter-to-workshop delivery and your squad's advancing job. The other workers gather ingredients and make kits, packs, and bars.”
-
-- **Workspace:** Build.
-- **Learn:** Sustain a match using the taught metal economy.
-- **Setup and support:** Use Working industry with prebuilt chains, empty metal output, and working background input/production, home defense, and paid assembly. The iron courier and advancing squad have no programs. Optional examples can help with one job at a time.
-- **Player task:** Author the full iron delivery and advance/repair behavior, then sustain paid guard production through the match.
-- **Success / observe:** The opponent camp is defeated; at least one player guard has been assembled from newly produced iron, a kit, and a pack. “Which route kept your workshop going?” Unlock Working industry Practice.
-
-### Chapter 20 — Manage the Full Economy
-
-#### 96. Every Chain, Friendly Pace
-
-“This island has every resource chain, but the opponent is still set to gentle Practice. Choose to make a new guard or buy an improvement. Write its workshop job while the other workers make and deliver the pictured ingredients.”
-
-- **Workspace:** Build.
-- **Learn:** Full economy and opponent difficulty are separate settings.
-- **Setup and support:** Provide full-economy background gathering, production, delivery, and defense, including gold/electronics. The selected final assembly or improvement job starts at Start with its bill visible. Announce one small visit; other production uses separate authored support jobs.
-- **Player task:** Inspect the chosen bill, write the paid final job, and observe the outcome while camp survives the visit.
-- **Success / observe:** A chosen newly produced guard or paid improvement completes and camp survives the announced visit. The child can enter Full skirmish Practice afterward; winning a long match is not the entry gate. “What can stay gentle while the factory grows?”
-
-#### 97. Find the Bottleneck
-
-“Our workshop is waiting to make a new guard. Follow the missing ingredients back through the factory until you find the delivery that stopped. Repair its job, then check that the new guard is actually made.”
-
-- **Workspace:** Repair.
-- **Learn:** Read the full economy as small connected chains.
-- **Setup and support:** A running full settlement has one complete faulty source configuration: the farm's water supplier has no usable water source. Other jobs work. Ingredient links are available, but no wrong field or answer is highlighted.
-- **Player task:** Trace the shortage, inspect the root route, repair it, and follow completed food, pack, and guard production.
-- **Success / observe:** Correcting the root route leads to completed food, packs, delivery, and guard assembly without injected intermediates. “Which waiting building was closest to the cause?” Show only the relevant group first, with the full map expandable.
-
-#### 98. Invest Now or Grow the Squad?
-
-“Choose whether to make guards straight away or buy an improvement first. Read the pictured costs and write the workshop's production plan for your choice. Use it to win the Practice match; both approaches can work.”
-
-- **Workspace:** Build.
-- **Learn:** Gold-funded improvements are strategic options, not mandatory purchases.
-- **Setup and support:** Use the same full-economy checkpoint with working material delivery and squad behaviors. Present the two investment possibilities as descriptions and bills, not executable starter strategies. Leave the focus workshop program empty; other valid strategies remain welcome.
-- **Player task:** Author the chosen production/improvement policy using familiar checks and actions, then test and revise its strategy.
-- **Success / observe:** Either strategy can win by camp shields, using the actual costs. “What did you wait for, and what did you gain?” Do not require both improvements, a specific build order, or the fastest victory.
-
-#### 99. Change a Job with a Full Basket
-
-“This supplier is paused with water in its basket. Change its supply job and check which helpers your edit affects. After Apply, the carried water must still reach a useful destination before the helper takes another load.”
-
-- **Workspace:** Change.
-- **Learn:** Editing restarts execution under an explicit cargo-preserving policy.
-- **Setup and support:** Start with a complete restart-safe program, an incoming claim, and one carried water. Retain its inspectable cargo-settlement behavior because this lesson studies a real live edit, not inventing a new recovery protocol. Show valid recipients with water demand.
-- **Player task:** Choose and apply a useful job change, then trace the existing cargo, released or updated claim, and next completed delivery.
-- **Success / observe:** Applying the change preserves and eventually delivers the water exactly once, releases or updates the old claim correctly, and the revised job completes another delivery. “What happened to the water already in the basket?” Gate this lesson on the shared v2 restart contract; do not reuse the legacy cargo-emptying behavior.
-
-#### 100. Make the Routes Dependable
-
-“Keep supplying water while the factory makes one new guard and your chosen improvement. Write the supplier's job and choose how much water its destinations keep ready. Try the normal route and a longer one; both orders must finish without restarting workers.”
-
-- **Workspace:** Build.
-- **Learn:** Use buffers, safe sources, and helper allocation in a complete network.
-- **Setup and support:** The full economy has working background jobs except the selected water supplier. Both route layouts use the same finite order, stock, and available slots. Show safe sources, pictured buffer targets, and the ability to assign another helper after the team chapter.
-- **Player task:** Author a water-supply plan, choose targets and helper allocation as needed, and test completion on both layouts.
-- **Success / observe:** The order completes in both fixtures without manual resource moves, repeated Apply, or starvation. “Which wait was normal, and which needed a change?” Save inside either fixture; no speed target is scored.
-
-### Chapter 21 — Your Island Strategy
-
-#### 101. Choose a Plan
-
-“Plan the first deliveries for a new island. Camp needs two planks and one charge pack for another helper. Choose who will bring those items and write their jobs, using the source pictures to see what is already being made.”
-
-- **Workspace:** Build.
-- **Learn:** Turn a familiar strategy into a small set of jobs.
-- **Setup and support:** Use a fresh starter fixture with visible stocks and background production for the immediate order. The helpers chosen for its final deliveries have empty programs. Job cards describe responsibilities and sources without inserting executable code.
-- **Player task:** Decide the division of work, author the needed delivery programs, and deliver the paid helper ingredients.
-- **Success / observe:** Those jobs deliver the paid helper ingredients to camp without manual stock changes. “What will each helper do first?” Defer enemy pressure and later build choices to their own missions.
-
-#### 102. From Camp to a Complete Economy
-
-“Build a settlement that can make one new guard and one robot improvement. The building cards show each price and what it can produce. Choose a building to work toward, write the jobs it needs, and save whenever you want to continue later.”
-
-- **Workspace:** Build.
-- **Learn:** Bootstrap the full economy using known construction and production dependencies.
-- **Setup and support:** Start with camp/sawmill/well, four helpers, one guard, and the skirmish starter stock. Supply only visible initial gathering/making support identified on the goal card. New building programs and expansion routes start empty. Show recipe and construction dependencies as reference pictures, not a prewritten build-order script; no attacks occur.
-- **Player task:** Choose the construction order and author delivery, building, and production programs in manageable stages until all required chains, the new guard, and the improvement are paid for.
-- **Success / observe:** One additional paid guard and one chosen improvement complete; no intermediate stock is injected after start. The resource ledger proves every required chain was built and used. “Which building made the next building possible?” This longer project supports saves and optional pauses after each pictured subgoal.
-
-#### 103. Rehearse the Defenses
-
-“Keep this settlement working through two announced visits. Write the defender jobs and a safe supply route, including what robots should do when danger or low shields appear. The makers already know their jobs, and there is time to recover between visits.”
-
-- **Workspace:** Build.
-- **Learn:** Test an integrated economy/defense plan before a full match.
-- **Setup and support:** Provide a fresh complete settlement with production and paid assembly support. Leave the chosen route and defender programs at Start. Two finite visits have a recovery gap and an optional planning pause.
-- **Player task:** Author protection, repair, and route decisions, then observe both visits and a later assembled guard reaching work.
-- **Success / observe:** Both visits finish, camp stays active, and a new guard assembled afterward reaches its job. “Did the team recover between visits?” Victory is not awarded merely because camp was healthy at the start.
-
-#### 104. The Final Rehearsal
-
-“Finish the pictured order for one new guard. One familiar problem is stopping this factory: inspect what is waiting and find its cause. Repair the program and follow the ingredients until assembly finishes.”
-
-- **Workspace:** Repair.
-- **Learn:** Independently investigate a familiar system using evidence.
-- **Setup and support:** A fully pictured order and a complete faulty system use one announced variant: missing source access or unconditional gold production blocking iron. Offer overview, Step, and chain links without highlighting the answer.
-- **Player task:** Diagnose and repair the selected fault, then verify a completed paid guard rather than a temporary stock change.
-- **Success / observe:** A purposeful repair completes the paid order in the selected fixture. Offer the other fixture as an optional replay, not a hidden test. “What did you see that helped you choose a change?” This mission prepares confidence, not a new mechanic.
-
-#### 105. Your Island, Your Strategy
-
-“Lead your island to a Practice victory: the other camp's shield must reach zero while yours stays active. Write your supply and guard plans, choosing when to grow or improve your robots. Pause, inspect, and change your programs whenever the island needs a different plan.”
-
-- **Workspace:** Build.
-- **Learn:** Transfer familiar programming and strategic choices to a full match.
-- **Setup and support:** Use a fresh Full skirmish start with all six home resources and real costs. Clearly identify background gathering, build, and maker jobs that keep familiar infrastructure available. The selected main supply route, guard-production control, and squad behaviors begin at Start. Goal cards explain responsibilities; worked plans are available only through requested help.
-- **Player task:** Author and connect the economic and guard decisions, test them in the real match, and adapt the strategy. Save/resume and all learned hints remain available without scoring penalties.
-- **Success / observe:** The opponent camp reaches zero while the player's survives, using the real simulation and paid economy. Any viable mix of basic guards, expansion, or improvements is valid. On defeat or draw, explain the outcome and offer retry with this mission's programs retained. “Show one change that helped your island.” Celebrate completion; Friendly, Challenge, and peaceful sandbox remain choices.
+*Discarded 6 December 2026.* Children played up to mission 70 and found the campaign repetitive. The cards for missions 71–105 (chapters 15–21: gold and clever parts, improvements, teams, skirmish preparation, matches, the full economy and the strategy finale) were removed before any of them was built. They are replaced by [campaign part two](campaign-part2.md): fewer, bigger missions on a wider island, with shared programs early, a rival faction whose programs can be read, and test battles. Sections below that cite missions above 70 describe the discarded plan, and are kept as a record. Part two's own chapters 15–20, missions 71–100, are planned in that document, and they are not the same chapters as these.
 
 ## Optional programming workshops
 

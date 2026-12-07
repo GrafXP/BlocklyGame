@@ -150,10 +150,22 @@ export default {
   "inspector.shield": "Shield",
   // A practice visitor: the opponent's robot, which follows its visit.
   "inspector.opponent": "The opponent's robot. It follows its own visit, and you can't program it.",
+  // The heading of that row, and its words for the rival's robots and
+  // buildings, which run programs.
+  "inspector.opponentHead": "Whose",
+  "inspector.rival": "The rival's. It runs its own program: you can read it, but not change it.",
+  // A building of the rival's without a program, such as its outpost.
+  "inspector.rivalIdle": "The rival's. You can't give it a program.",
+  // The editor and the program library, for a program of the rival's.
+  "editor.rival": "The rival's program: read it to see what the rival will do. You can't change it, but you can copy it in the program library.",
+  "library.rival": "The rival's",
+  "library.read": "Read",
   // How many there are of how many there's room for: "2 of 4".
   "inspector.of": "{have} of {cap}",
   // Opens the chosen robot or building's program in the editor.
   "inspector.edit": "Edit program",
+  // The same, for the rival's robot or building: its program is only to read.
+  "inspector.read": "Read program",
   // What the block a robot or building is at looked at in this step: each
   // value, such as "wood at sawmill", and what it was.
   "inspector.reads": "Sees",
@@ -384,8 +396,11 @@ export default {
   "mission.ok": "OK",
   // Above the mission's title: where it is in the campaign.
   "mission.chapter": "Chapter {chapter} · Mission {n}",
+  // The same for a free level: every program in it is the player's, and it has no number.
+  "mission.chapterFree": "Chapter {chapter} · Free level",
   // A mission done before, played again on its own. {n}: its number.
   "mission.replaying": "You're playing mission {n} again, from the beginning. The other missions stay as they are.",
+  "mission.replayingFree": "You're playing this free level again, from the beginning. The other missions stay as they are.",
   // For screen readers: the list of the mission's goals.
   "mission.goals": "Goals",
   // Opens the program the mission is about in the editor.
@@ -474,6 +489,12 @@ export default {
   "goal.remembersNote": "Counted when its job is done.",
   // A robot the opponent mustn't hit with a pulse.
   "goal.safe": "Keep {robot} safe: no pulse may hit it.",
+  // A building with a shield, brought down: all of its shield gone.
+  "goal.fallen": "{place} falls",
+  // The rival's robots knocked out, each time one is.
+  "goal.knocked": "Rival robots knocked out: {have} of {need}",
+  // A building whose shield mustn't run out, such as the camp in a battle.
+  "goal.hold": "Keep {place} standing: its shield mustn't run out.",
   "goal.failed": "Not this time. Start again to try once more.",
 
   // The campaign, free play and the sandbox.
@@ -492,6 +513,8 @@ export default {
   "chapter.12": "Keep the Factory Flowing",
   "chapter.13": "Meet the Guards",
   "chapter.14": "Back to Work Safely",
+  "chapter.15": "One Plan, Many Robots",
+  "chapter.16": "Neighbours",
   "free.title": "Free play",
   "sandbox.title": "Sandbox",
   "sandbox.addRobot": "Add a robot",
@@ -646,6 +669,7 @@ export default {
   "error.team": "No such team: {team}",
   "error.source": "Supply can't take from the building it supplies: {target}",
   "error.home": "There's no camp to go home to.",
+  "error.theirs": "That belongs to the rival: {target}",
   // Can't happen with programs made of blocks; a damaged program.
   "error.busy": "This program did too much in one step.",
 
@@ -667,6 +691,33 @@ export default {
   "program.tooBig": "This program has too many blocks: at most {limit}.",
   "program.tooDeep": "Too many blocks inside each other here: at most {limit}.",
   "program.unused": "This isn't under the start block, so it won't run.",
+  // A Needs block asking about {item} at {place}, which hasn't ordered any.
+  "program.noOrder": "No order for {item} at {place}, so this is never true.",
+  // Explaining a block (src/ui/explain.js): the “?” beside the chosen block, and
+  // Explain in a block's menu, open a card of what it does and what it reads.
+  "explain.button": "Explain this block",
+  "explain.menu": "Explain",
+  "explain.close": "Close",
+  // The card's rows, of what a block reads at a building now.
+  "explain.order": "Order",
+  "explain.none": "none",
+  "explain.has": "Has",
+  // Items the building is using up in what it's making.
+  "explain.used": "Being used",
+  // Items robots bring with Supply, or are unloading.
+  "explain.coming": "On the way",
+  // How many of the item the building's shelf holds, full.
+  "explain.holds": "Shelf holds",
+  // Items being unloaded into the building, whose room is taken.
+  "explain.arriving": "Being unloaded",
+  "explain.still": "Still needs",
+  "explain.now": "Now",
+  "explain.true": "true ✓",
+  "explain.false": "false ✗",
+  // Under the rows of a Needs block whose building has no order of the item.
+  "explain.needs.never": "Nothing of this is ordered here, so this is never true.",
+  // Under the rows of a Supply block whose building has no order.
+  "explain.supply.never": "This building orders nothing, so Supply brings nothing.",
   // Blocks of the player's own (“my block bring wood”), by their {name}.
   "program.noRoutine": "There's no block called “{name}”. Make it with “my block”, or take this away.",
   "program.twoRoutines": "There's already a block called “{name}”. Give this one another name.",
@@ -726,6 +777,19 @@ export default {
   "entity.crossing": "Crossing",
   // The beach where the visitors land, and go back to.
   "entity.landing": "Landing",
+  // The wide island: the west ends of its north and south bridges, the mine in
+  // the middle land, and the rival, the computer's side, with its robots and
+  // its buildings, the outpost among them, a watchtower.
+  "entity.nbridge": "North bridge",
+  "entity.sbridge": "South bridge",
+  "entity.midmine": "Middle mine",
+  "entity.rival": "Rival {n}",
+  "entity.rivalCamp": "Rival camp",
+  "entity.rivalSawmill": "Rival sawmill",
+  "entity.rivalWorkshop": "Rival workshop",
+  "entity.rivalGrove": "East grove",
+  "entity.rivalMine": "East mine",
+  "entity.outpost": "Outpost",
   // The starter programs' names, until the player gives them others.
   "programName.collector": "Wood collector",
   "programName.courier": "Plank courier",
@@ -751,6 +815,11 @@ export default {
   "role.plankTeam": "Plank team",
   "role.stoneTeam": "Stone team",
   "role.defenders": "Defenders",
+  "role.carriers": "Carriers",
+  "role.squad": "Squad",
+  // The rival's teams: those that come to attack, and those that stay to guard.
+  "role.raiders": "Raiders",
+  "role.keepers": "Keepers",
 
   "notFound.title": "Not found",
   "notFound.text": "There's no such page.",

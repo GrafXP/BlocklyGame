@@ -109,7 +109,8 @@ export function createSetup({ onOpenProgram }) {
   // Robot `e`'s team, beside the button that renames it.
   function teamHtml(world, e) {
     const wanted = asked?.entity === e.id && asked.choice?.kind === "team" ? asked.choice.value : (e.role ?? "");
-    const options = [["", t("setup.noTeam")], ...world.roles.map((r) => [r.id, display(r.name)])].map(
+    // The player's teams: the rival's aren't theirs to join.
+    const options = [["", t("setup.noTeam")], ...world.roles.filter((r) => r.side !== "opponent").map((r) => [r.id, display(r.name)])].map(
       ([value, words]) => `<option value="${esc(value)}"${value === wanted ? " selected" : ""}>${esc(words)}</option>`,
     );
     return `<div class="setup-field setup-team"><label for="setup-team" title="${esc(t("setup.team"))}">${icon("team", 18)}<span class="vh">${esc(t("setup.team"))}</span></label><select id="setup-team" data-setup="team">${options.join("")}</select></div>`;

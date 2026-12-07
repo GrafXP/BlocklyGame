@@ -1,10 +1,10 @@
 import { COMPILER_VERSION } from "../programming/compiler.js";
 import { robotsCounted } from "./actions.js";
 import { checkProgram, startProgram } from "../programming/runtime.js";
-import { canRun, emptyBasket, fitsSetting, programFor, rebind, roleOf, startResolved, stop } from "./bindings.js";
+import { canRun, emptyBasket, fitsSetting, isTheirs, programFor, rebind, roleOf, startResolved, stop } from "./bindings.js";
 import { reason } from "./codes.js";
 import { insertById, makeThing } from "./content.js";
-import { ITEMS, SETTINGS, TYPES } from "./entities.js";
+import { ITEMS, SETTINGS, TYPES, sideOf } from "./entities.js";
 import { makeStore, setCount } from "./inventory.js";
 import { walkable } from "./navigation.js";
 import { checkPlacement, freeId, isRequest, placedName } from "./placement.js";
@@ -65,11 +65,17 @@ export function applyCommand(world, command) {
   return done ? { ok: true } : { ok: false, reason: reason("command.invalid", { type: String(command?.type) }) };
 }
 
-// The player's robot or building `id`: the opponent's robots aren't the
-// player's to program, name or start (SKIRMISH_PLAN.md §7, ownership).
+// The player's robot or building `id`: the opponent's robots and buildings
+// aren't the player's to program, name or start (SKIRMISH_PLAN.md §7,
+// ownership); nor are its programs and teams, which the player can only read.
 const runner = (world, id) => {
   const e = thing(world, id);
-  return e && e.kind !== "node" && e.side !== "opponent" ? e : null;
+  return e && e.kind !== "node" && sideOf(e) !== "opponent" ? e : null;
+};
+const ours = (world, program) => !isTheirs(world, program ?? null);
+const ourTeam = (world, id) => {
+  const r = roleOf(world, id);
+  return r && sideOf(r) === "player" ? r : null;
 };
 const robot = (world, id) => {
   const e = thing(world, id);
@@ -117,13 +123,13 @@ const allCanRun = (world, entities) => entities.every((e) => e.runtime?.kind ===
 const COMMANDS = {
   publish(world, { program }) {
     if (!isId(program?.id) || !Number.isInteger(program.revision) || program.compiler !== COMPILER_VERSION || typeof program.start !== "string" || !Array.isArray(program.needs)) return false;
-    if (checkProgram(program).length) return false;
+    if (checkProgram(program).length || !ours(world, program.id)) return false;
     installProgram(world, program);
     return true;
   },
   assign(world, { entity, program }) {
     const e = runner(world, entity);
-    if (!e || program === undefined || !hasProgram(world, program)) return false;
+    if (!e || program === undefined || !hasProgram(world, program) || !ours(world, program)) return false;
     const own = e.own;
     e.own = program;
     if (!canRun(world, e, programFor(world, e))) {
@@ -135,7 +141,7 @@ const COMMANDS = {
   },
   role(world, { entity, role }) {
     const e = robot(world, entity);
-    if (!e || role === undefined || (role !== null && !roleOf(world, role))) return false;
+    if (!e || role === undefined || (role !== null && !ourTeam(world, role))) return false;
     if (!allCanRun(world, [{ ...e, role }])) return false;
     e.role = role;
     rebind(world, [e]);
@@ -143,12 +149,12 @@ const COMMANDS = {
   },
   default(world, command) {
     const { program } = command;
-    if (program === undefined || !hasProgram(world, program)) return false;
+    if (program === undefined || !hasProgram(world, program) || !ours(world, program)) return false;
     // The teams and types as they'd be, to see what everyone would run.
     let { roles, defaults } = world;
     let affected;
     if ("role" in command) {
-      if (!roleOf(world, command.role)) return false;
+      if (!ourTeam(world, command.role)) return false;
       roles = roles.map((r) => (r.id === command.role ? { ...r, program } : r));
       affected = world.entities.filter((e) => e.role === command.role);
     } else {

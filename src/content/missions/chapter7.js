@@ -21,6 +21,7 @@ export const CHAPTER_7 = [
   // Water is another thing to pick up: at the spring, a bucket a basket space.
   {
     id: "c2-m031",
+    requires: ["c2-p01"],
     workspace: "build",
     focus: "c2-m031",
     setup: westBank(["spring"], { run: { r1: "c2-m031" } }),

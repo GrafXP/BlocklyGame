@@ -26,7 +26,7 @@ import {
   sourceAt,
   wordStarter,
 } from "../programming/programs.js";
-import { choicesOf, makeChoices, programFor } from "../sim/bindings.js";
+import { choicesOf, isTheirs, makeChoices, programFor } from "../sim/bindings.js";
 import { reason } from "../sim/codes.js";
 import { applyCommand, installProgram } from "../sim/commands.js";
 import { walkable } from "../sim/navigation.js";
@@ -99,6 +99,7 @@ let changes = 0; // counted up whenever a library or a play changes, for views t
 // time it's asked for, from its save if it has one. For a replay, `mission`
 // names the mission: one already in hand of another, or done, starts afresh.
 export function usePlay(key, { mission = null } = {}) {
+  unlockAsked();
   if (key === "replay" && isCampaignMission(mission)) {
     if (!plays.has("replay")) plays.set("replay", makePlay("replay"));
     const held = plays.get("replay");
@@ -244,6 +245,7 @@ const missionContent = (mission) => (mission?.blueprints ? { blueprints: mission
 // least once, and whether the device keeps it. Null before it has begun. A
 // mission saved once it was done is already the next, as goOn makes it.
 export function campaignStatus() {
+  unlockAsked();
   const p = plays.get("campaign");
   if (p) {
     const done = p.game.world.mission?.done != null;
@@ -261,13 +263,13 @@ export function campaignStatus() {
 }
 
 // What the campaign has opened: free play after mission 15, the sandbox after
-// 25, settings with chapter 17's mission 82 (docs/campaign-planv2.md), and
-// the blocks of every mission done.
+// 25, settings with mission 72, which teaches them (docs/campaign-part2.md),
+// and the blocks of every mission done.
 export function unlocked() {
   const completed = campaignStatus()?.completed ?? [];
   const has = (what) => completed.includes(opener(what)?.id);
   const blocks = CAMPAIGN.filter((m) => completed.includes(m.id)).flatMap(unlockedBlocks);
-  return { free: has("free"), sandbox: has("sandbox"), settings: completed.includes("c2-m082"), blocks: [...new Set(blocks)] };
+  return { free: has("free"), sandbox: has("sandbox"), settings: completed.includes("c2-m072"), blocks: [...new Set(blocks)] };
 }
 
 // Campaign play `p` goes on to the next mission, once the one it's at is done:
@@ -298,6 +300,40 @@ export function nextCampaignMission() {
   if (!p || !goOn(p)) return false;
   if (current === p) savePlay();
   return true;
+}
+
+// For trying a mission in the campaign's own flow: the campaign as if every
+// mission before `to` on the map were done, at `to` to play next, saved. `to`
+// is a main-path number ("40") or a mission id. It only adds: missions done
+// stay done, and a campaign at `to` or past it stays where it is, so asking
+// again changes nothing. Returns whether it changed the campaign.
+export function unlockCampaign(to) {
+  const mission = campaignMission(to) ?? CAMPAIGN.find((m) => m.main && m.n === Number(to));
+  if (!mission) return false;
+  const before = CAMPAIGN.slice(0, CAMPAIGN.indexOf(mission)).map((m) => m.id);
+  const p = plays.get("campaign") ?? makePlay("campaign");
+  const missing = before.filter((id) => !p.progress.completed.includes(id));
+  if (!missing.length) return false;
+  const completed = [...p.progress.completed, ...missing];
+  const next = before.includes(p.mission.id) ? missionPlay("campaign", mission) : p;
+  next.progress = { completed };
+  if (current === plays.get("campaign")) current = next;
+  plays.set("campaign", next);
+  savePlay(next);
+  changes++;
+  return true;
+}
+
+// With ?dev, the page's address can ask for that: ?dev&unlock=40. It's done
+// the first time the visit asks for a play or the campaign's progress, and
+// again at every reload, which changes nothing once it's done.
+const address = typeof location === "undefined" ? null : new URLSearchParams(location.search);
+let unlockTo = address?.has("dev") ? address.get("unlock") : null;
+function unlockAsked() {
+  if (!unlockTo) return;
+  const to = unlockTo;
+  unlockTo = null;
+  unlockCampaign(to);
 }
 
 // Starts a replay of mission `id` from its start, in place of any other.
@@ -440,8 +476,9 @@ const fits = new WeakMap(); // applied source → Map(type → whether it compil
 export function canRunProgram(id, programId) {
   const e = peekWorld().entities.find((it) => it.id === id);
   const doc = programDoc(currentLibrary(), programId);
-  // The opponent's robots aren't the player's to program.
-  if (!e || !doc || e.side === "opponent") return false;
+  // The opponent's robots and buildings aren't the player's to program, nor
+  // are the rival's programs anything of the player's to run.
+  if (!e || !doc || e.side === "opponent" || isRivalProgram(programId)) return false;
   const { source } = latest(doc);
   if (!fits.has(source)) fits.set(source, new Map());
   const byType = fits.get(source);
@@ -609,9 +646,9 @@ export function placeBuilding(request) {
 
 // Saves the current play, if it's one that's saved, as it stands: a tick
 // boundary, since ticks happen only within a frame. A mission done for the
-// first time is noted in its progress. Returns whether the device kept it.
-export function savePlay() {
-  const p = play();
+// first time is noted in its progress, or play `p`. Returns whether the
+// device kept it.
+export function savePlay(p = play()) {
   if (!SAVES[p.key]) return false;
   const { world } = p.game;
   if (p.mission && world.mission?.done != null && !p.progress.completed.includes(p.mission.id)) p.progress.completed.push(p.mission.id);
@@ -694,7 +731,8 @@ export function programContext(id) {
   const w = peekWorld();
   const runners = w.entities.filter((e) => e.runtime?.kind === "program" && e.runtime.program === id);
   const builds = [...new Set(runners.map((e) => e.blueprint).filter(Boolean))];
-  return { runners, types: [...new Set(runners.map((e) => e.type))], builds, places: [...w.entities, ...w.nodes].map((t) => t.id) };
+  const all = [...w.entities, ...w.nodes];
+  return { runners, types: [...new Set(runners.map((e) => e.type))], builds, places: all.map((t) => t.id), orders: Object.fromEntries(all.map((t) => [t.id, t.order ?? {}])) };
 }
 
 // The draft of program `id`, checked for what runs it (checkDraft).
@@ -711,6 +749,11 @@ export function applyProgram(id) {
 
 // Program `id`'s name, a message reference or the player's words, or null.
 export const programName = (id) => programDoc(currentLibrary(), id)?.name ?? null;
+
+// Whether program `id` is the rival's, in the world as it will be: the player
+// can read it, and copy it, but not change it or give it to anything of theirs
+// (src/sim/bindings.js, isTheirs).
+export const isRivalProgram = (id) => isTheirs(peekWorld(), id);
 
 // The program robot or building `entity` would run without its own: its
 // team's or its type's, in the world as it will be.

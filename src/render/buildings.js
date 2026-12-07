@@ -3,7 +3,8 @@ import { mesh } from "./models.js";
 import { createStock, itemGeometry as itemShape } from "./resources.js";
 
 // The buildings (PLAN.md §4): camp, depot, sawmill, workshop, construction
-// site, well, farm, fuel station, stonecutter, kiln and smelter, each sized
+// site, well, farm, fuel station, stonecutter, kiln, smelter and the rival's
+// watchtower, each sized
 // to its footprint, `across` by `deep` as it faces its front
 // (+z, grid.js facing), with its store stacked on pads in front. Each is
 // { group, top, update(world, entity, t) }: `top` how high its label goes, and
@@ -482,4 +483,38 @@ function smelter(m, { across, deep, caps }) {
   };
 }
 
-export const BUILDINGS = { camp, depot, sawmill, site, workshop, well, farm, station, stonecutter, kiln, smelter };
+// The rival's outpost (docs/campaign-part2.md): a stone watchtower on its
+// footprint, with a lookout on top. It stores nothing and makes nothing; its
+// shield is drawn over it, as every building's with one is (island-view.js).
+function tower(m, { across, deep }) {
+  const group = new THREE.Group();
+  const base = mesh(new THREE.BoxGeometry(across - 0.4, 0.3, deep - 0.4), m.stone, { receive: true });
+  base.position.y = 0.15;
+  const shaft = mesh(new THREE.CylinderGeometry(0.5, 0.65, 1.6, 8), m.stone);
+  shaft.position.y = 1.1;
+  const deck = mesh(new THREE.CylinderGeometry(0.78, 0.6, 0.22, 8), m.roofGrey);
+  deck.position.y = 2.0;
+  const merlon = new THREE.BoxGeometry(0.18, 0.22, 0.18);
+  const merlons = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2;
+    const b = mesh(merlon, m.roofGrey);
+    b.position.set(Math.cos(a) * 0.66, 2.22, Math.sin(a) * 0.66);
+    return b;
+  });
+  group.add(base, shaft, deck, ...merlons);
+  return { group, top: 2.6 };
+}
+
+// A rival's building, any type, has a dark pennant on a pole at its back
+// corner, so it's never taken for the player's (src/sim/entities.js, sideOf).
+export function rivalPennant(m, { across, deep }) {
+  const group = new THREE.Group();
+  const pole = mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.9, 6), m.dark);
+  pole.position.set(across / 2 - 0.2, 0.95, -deep / 2 + 0.2);
+  const cloth = mesh(new THREE.BoxGeometry(0.5, 0.32, 0.03), m.rival);
+  cloth.position.set(across / 2 - 0.2 - 0.27, 1.7, -deep / 2 + 0.2);
+  group.add(pole, cloth);
+  return group;
+}
+
+export const BUILDINGS = { camp, depot, sawmill, site, workshop, well, farm, station, stonecutter, kiln, smelter, tower };

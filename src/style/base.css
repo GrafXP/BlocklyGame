@@ -15,6 +15,14 @@
   box-sizing: border-box;
 }
 
+/* The page never zooms on a touch screen, by a pinch or a double tap: children
+   on an iPad did it by accident on the menus (src/main.js has the rest). It's on
+   every element, not just <html>, as Safari starts afresh at each one that
+   scrolls. The island and the block editor say none, and pinch by themselves. */
+* {
+  touch-action: pan-x pan-y;
+}
+
 html,
 body {
   margin: 0;
@@ -441,6 +449,12 @@ a {
   color: #fff;
   font-size: 1.2rem;
   font-weight: 900;
+}
+
+.home .tile-n svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentColor;
 }
 
 .home .tile-title {

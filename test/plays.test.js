@@ -32,7 +32,7 @@ const withStorage = async (fn) => {
 function saveCampaignAt(id, change = () => {}) {
   const mission = campaignMission(id);
   const { world, library } = missionStart(mission);
-  const save = makeSave({ content: { id: "campaign", version: 1 }, mission: id, world, library, checkpoint: world, progress: { completed: CAMPAIGN.slice(0, mission.n - 1).map((m) => m.id) } });
+  const save = makeSave({ content: { id: "campaign", version: 1 }, mission: id, world, library, checkpoint: world, progress: { completed: CAMPAIGN.slice(0, CAMPAIGN.indexOf(mission)).map((m) => m.id) } });
   change(save);
   globalThis.localStorage.setItem("robot-island:save.campaign", JSON.stringify(save));
 }
@@ -243,6 +243,42 @@ test("a campaign save that can't be used is let go, and the campaign starts at m
     console.warn = warn;
     assert.equal(play.notice, "discarded");
     assert.equal(play.mission.id, "c2-m001");
+  }));
+
+test("?dev&unlock=40 puts the campaign at mission 40, every mission before it done, saved; asked again, it changes nothing", () =>
+  withStorage(async () => {
+    globalThis.location = { search: "?dev&unlock=40" };
+    try {
+      const session = await reload();
+      const before = CAMPAIGN.slice(0, CAMPAIGN.indexOf(campaignMission("c2-m040"))).map((m) => m.id);
+      assert.deepEqual(session.campaignStatus(), { mission: campaignMission("c2-m040"), done: false, completed: before, tick: 0, saved: true }, "as the title page shows it");
+      assert.equal(session.unlocked().free, true, "free play, after mission 15");
+      const play = session.usePlay("campaign");
+      assert.equal(play.mission.id, "c2-m040");
+      assert.deepEqual(play.game.world, missionStart(campaignMission("c2-m040")).world);
+      play.game.step();
+      session.savePlay();
+      // The address still asks at the next reload: mission 40 goes on as it was.
+      const again = (await reload()).usePlay("campaign");
+      assert.equal(again.mission.id, "c2-m040");
+      assert.equal(again.game.world.tick, 1);
+    } finally {
+      delete globalThis.location;
+    }
+  }));
+
+test("unlocking only adds: a campaign past the mission keeps its place, and gets the missions before it it lacks", () =>
+  withStorage(async () => {
+    saveCampaignAt("c2-m050", (save) => (save.progress.completed = save.progress.completed.filter((id) => id !== "c2-m010")));
+    const session = await reload();
+    assert.equal(session.unlockCampaign("c2-m040"), true);
+    const play = session.usePlay("campaign");
+    assert.equal(play.mission.id, "c2-m050");
+    assert.ok(play.progress.completed.includes("c2-m010"));
+    assert.equal(session.unlockCampaign("40"), false, "every mission before it is done");
+    assert.equal(session.unlockCampaign("30"), false, "it never goes back");
+    assert.equal(session.unlockCampaign("nowhere"), false);
+    assert.equal((await reload()).campaignStatus().mission.id, "c2-m050");
   }));
 
 test("starting over forgets the campaign, free play and any replay", () =>

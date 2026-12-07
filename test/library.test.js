@@ -29,7 +29,7 @@ import { display, ref } from "../src/i18n/index.js";
 import { createWorld } from "../src/sim/world.js";
 import { checkWorld } from "../src/sim/validate.js";
 import { byId } from "./helpers.js";
-import { build, go, make, program, unload } from "./programs.js";
+import { build, go, make, needs, program, unload, until } from "./programs.js";
 
 // The program library (PLAN.md §5, §10): drafts are edited without touching
 // what runs; Apply makes a new revision that reaches the world at the next tick
@@ -81,6 +81,8 @@ test("a draft is checked for every type that runs it, and for the island's place
   setDraft(library, "p", program(build("b")));
   assert.deepEqual(checkDraft(library, "p", { types: ["sawmill"] }).errors, [{ code: "program.cannot", block: "b", action: "make" }], "a sawmill has no bridge to build");
   assert.deepEqual(checkDraft(library, "p", { types: ["site"] }).errors, []);
+  setDraft(library, "p", program(until("u", needs("n", "camp", "water"))));
+  assert.deepEqual(checkDraft(library, "p", { types: ["helper"], places, orders: { camp: {} } }).warnings, [{ code: "program.noOrder", block: "n", target: "camp", item: "water" }], "the camp orders no water");
 });
 
 test("a draft that can't run isn't applied, and nothing changes", () => {

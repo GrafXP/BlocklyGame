@@ -4,9 +4,10 @@ import { languageChoice } from "./language-choice.js";
 
 // The title page, a game's menu for children. It leads to the campaign, at the
 // mission it's at (PLAN.md §9), with how far it got when it's saved on this
-// device; and to the mission map: every chapter's missions as tiles, those
-// done with a star, to play again on their own, the one the campaign is at to
-// go on with, and the rest locked until then. With ?dev every mission opens,
+// device; and to the mission map: every chapter's missions as tiles, each with
+// its number, or a star for a free level, those done with a star, to play again
+// on their own, the one the campaign is at to go on with, and the rest locked
+// until then. With ?dev every mission opens,
 // played on its own as one done is, so testing one leaves the campaign as it
 // is. Below the map: free play once mission 15 is done, which becomes the
 // sandbox after mission 25; Start over, for the next player of a playtest; the
@@ -80,12 +81,15 @@ export function home(el) {
   function tile(m, state) {
     const { icon, words } = STATES[state];
     const inside =
-      `<span class="tile-n">${m.n}</span>` +
+      `<span class="tile-n">${m.n ?? ICONS.star}</span>` +
       `<span class="tile-title">${esc(missionText(`${m.id}.title`))}</span>` +
       `<span class="tile-state">${ICONS[icon]}${esc(t(words))}</span>`;
     const to = state === "current" ? "/play" : `/replay?mission=${m.id}`;
-    return `<li value="${m.n}" class="${state}">${state === "later" ? `<div class="tile">${inside}</div>` : `<a class="tile" href="${link(to)}" data-link>${inside}</a>`}</li>`;
+    return `<li${m.n ? ` value="${m.n}"` : ""} class="${state}">${state === "later" ? `<div class="tile">${inside}</div>` : `<a class="tile" href="${link(to)}" data-link>${inside}</a>`}</li>`;
   }
+
+  // The words for going on with mission `m`: a free level has no number.
+  const goOnWords = (m) => (m.n ? t("home.continue", { n: m.n, title: missionText(`${m.id}.title`) }) : missionText(`${m.id}.title`));
 
   // How far the campaign got, from the session, fetched only now: the title
   // page opens without the simulation.
@@ -95,7 +99,7 @@ export function home(el) {
     const status = session.campaignStatus();
     const open = session.unlocked();
     const at = status?.mission ?? campaign.CAMPAIGN[0];
-    $(".play-words").textContent = status ? t("home.continue", { n: at.n, title: missionText(`${at.id}.title`) }) : t("home.play");
+    $(".play-words").textContent = status ? goOnWords(at) : t("home.play");
     $(".saved").textContent = !status ? "" : status.done ? t("home.completed") : status.saved && status.tick ? t("home.saved", { tick: status.tick }) : "";
     $(".start-over").hidden = !status;
     asking(false);

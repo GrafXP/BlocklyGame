@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ITEMS, TYPES } from "../sim/entities.js";
 import { thingsKey } from "../sim/things.js";
-import { BUILDINGS } from "./buildings.js";
+import { BUILDINGS, rivalPennant } from "./buildings.js";
 import { TOP, areaCentre, facing, headingOf, pointAt, sharedSpots, topOf } from "./grid.js";
 import { identityOf } from "./identity.js";
 import { createMaterials, createRobot, named } from "./models.js";
@@ -33,13 +33,24 @@ const TURN_RATE = 12; // how quickly a robot turns to face its way, a second
 // The island's camera: the whole island in view, from the south-east, a little
 // to the left of the middle, clear of the inspector on the right.
 const HOME = { x: 3, z: -1, zoom: 1, turn: 0 };
+const FIRST_FRAME = { view: 28, bounds: 18, home: HOME, shadow: 22 };
+
+// The camera's frame for an island of `terrain`'s size: the first island's as
+// it always was; a larger one, the wide island (src/content/missions/wide.js),
+// seen from a little further, looking at the west, the player's, with the
+// middle beside it, and room to pan to its edges.
+export function frameFor({ width, height }) {
+  if (width <= 32 && height <= 32) return FIRST_FRAME;
+  const half = Math.ceil(Math.max(width, height) / 2);
+  return { view: Math.round(Math.max(28, height * 0.75)), bounds: half + 2, home: { x: -Math.round(width / 4), z: -1, zoom: 1, turn: 0 }, shadow: half + 4 };
+}
 
 // A robot, with a box round it to tap, larger than it is, and two places in its
 // basket for what it carries; its shield's segments over its head, lit while
 // it has them (src/sim/combat.js); and the pulse it sends, which flies from it
 // to its target while it fires, in the island's frame, not the robot's.
 function robotModel(m, robot, colour, layer) {
-  const group = named(createRobot(m, { colour, kind: robot.type }), robot.id, robot.name);
+  const group = named(createRobot(m, { colour, kind: robot.type, rival: robot.side === "opponent" }), robot.id, robot.name);
   group.scale.setScalar(ROBOT_SCALE);
   const target = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.8, 1.8), m.blueprint);
   target.position.y = 1.3;
@@ -71,13 +82,29 @@ const SEGMENT = new THREE.BoxGeometry(0.22, 0.16, 0.22);
 const PULSE = new THREE.IcosahedronGeometry(0.12, 0);
 
 export function createIslandView(container, { quality = "high" } = {}) {
-  const stage = createStage(container, { view: 28, bounds: 18, home: HOME, quality });
+  const stage = createStage(container, { view: FIRST_FRAME.view, bounds: FIRST_FRAME.bounds, home: HOME, quality });
   const { scene } = stage;
   const m = createMaterials();
   light(stage, "day", m.eye);
   stage.sun.position.set(-14, 26, 16);
-  Object.assign(stage.sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
-  stage.sun.shadow.camera.updateProjectionMatrix();
+  const shadowOver = (size) => {
+    Object.assign(stage.sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 1, far: 90 + size });
+    stage.sun.shadow.camera.updateProjectionMatrix();
+  };
+  shadowOver(FIRST_FRAME.shadow);
+  // The frame the camera has, for an island of this size ("32x32"); null until
+  // the first world, whose frame keeps the camera the page handed on, if it
+  // handed one on (restoreCamera); else the camera goes to the frame's home.
+  let framed = null;
+  let restored = false;
+  function frameWorld(w) {
+    const size = `${w.terrain.width}x${w.terrain.height}`;
+    if (size === framed) return;
+    const frame = frameFor(w.terrain);
+    if (framed !== null || frame !== FIRST_FRAME) stage.setFrame(frame, { keep: framed === null && restored });
+    shadowOver(frame.shadow);
+    framed = size;
+  }
 
   const terrain = createTerrain(m);
   scene.add(terrain.group);
@@ -94,8 +121,10 @@ export function createIslandView(container, { quality = "high" } = {}) {
   let drawn = { tick: -1, alpha: -1 };
   let last = 0;
 
-  // The models for every thing in world `w`, once per world.
+  // The models for every thing in world `w`, once per world. A building with a
+  // shield has its segments over it; a rival's, a pennant.
   function build(w) {
+    frameWorld(w);
     // Geometry shared between models is uploaded again when it's next drawn.
     layer.traverse((o) => {
       o.geometry?.dispose();
@@ -116,6 +145,17 @@ export function createIslandView(container, { quality = "high" } = {}) {
         const { x, z } = areaCentre(ground, t.area);
         model.group.position.set(x, topOf(ground, t.access[0]) ?? TOP.grass, z);
         model.group.rotation.y = angle;
+        if (t.side === "opponent") model.group.add(rivalPennant(m, { across, deep }));
+        if (t.kind === "building" && t.shieldMax) {
+          model.segments = Array.from({ length: t.shieldMax }, (_, i) => {
+            const seg = new THREE.Mesh(SEGMENT, m.shieldOn);
+            seg.scale.setScalar(1.3);
+            seg.position.set((i - (t.shieldMax - 1) / 2) * 0.34, model.top + 0.35, 0);
+            model.group.add(seg);
+            return seg;
+          });
+          model.top += 0.5;
+        }
       }
       things.set(t.id, model);
       layer.add(model.group);
@@ -201,7 +241,10 @@ export function createIslandView(container, { quality = "high" } = {}) {
     get camera() {
       return stage.state;
     },
-    restoreCamera: stage.restore,
+    restoreCamera(state) {
+      restored = true;
+      stage.restore(state);
+    },
     get quality() {
       return stage.quality;
     },
@@ -222,10 +265,14 @@ export function createIslandView(container, { quality = "high" } = {}) {
           const model = things.get(e.id);
           if (!model) continue;
           if (e.kind === "robot") placeRobot(w, e, alpha, spots, dt, running);
-          else model.update?.(w, e, t);
+          else {
+            model.update?.(w, e, t);
+            model.segments?.forEach((seg, i) => (seg.material = i < e.shield ? m.shieldOn : m.shieldOff));
+          }
         }
         // Pulses on their way, once every robot is where it's drawn: from the
-        // emitter to the robot it's for, landing as the action ends.
+        // emitter to the robot, or the building, it's for, landing as the
+        // action ends.
         for (const e of w.entities) {
           const model = things.get(e.id);
           if (e.kind !== "robot" || !model) continue;

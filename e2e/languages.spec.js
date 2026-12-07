@@ -227,7 +227,11 @@ test.describe("with a German browser", () => {
     expect(await page.locator(".execution-markers text").allTextContents()).toEqual(expect.arrayContaining(["Robo 1", "Robo 2", "Sägewerk"]));
 
     await openDropdown(page, "go-grove-place", "PLACE");
-    expect(await menuTexts(page, ".blocklyDropDownDiv")).toEqual(["Wäldchen", "Sägewerk", "Baustelle", "Lagerhaus", "Camp", "Steinbruch", "Werkstatt", "Wasserquelle", "Beerensträucher", "Brunnen", "Bauernhof", "Ladestation", "Steinsäge", "Kohlenmeiler", "Schmelzofen", "Eisenmine", "Fahne", "Übergang", "Anlegestelle"]);
+    expect(await menuTexts(page, ".blocklyDropDownDiv")).toEqual([
+      ...["Wäldchen", "Sägewerk", "Baustelle", "Lagerhaus", "Camp", "Steinbruch", "Werkstatt", "Wasserquelle", "Beerensträucher", "Brunnen", "Bauernhof", "Ladestation", "Steinsäge", "Kohlenmeiler", "Schmelzofen", "Eisenmine", "Fahne", "Übergang", "Anlegestelle"],
+      // The wide island's places (src/content/missions/wide.js).
+      ...["Nordbrücke", "Südbrücke", "mittlere Mine", "Vorposten", "Rivalen-Camp", "Rivalen-Sägewerk", "Rivalen-Werkstatt", "Ostwäldchen", "Ostmine"],
+    ]);
     await page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: "Lagerhaus" }).click();
     expect(await lab(page, () => window.lab.save().blocks.blocks[0].next.block.inputs.DO.block.inputs.PLACE.shadow.fields.PLACE)).toBe("depot");
 
@@ -359,6 +363,7 @@ async function islandHistory(page, query) {
   await page.waitForTimeout(400);
   await page.locator('[data-code="apply"]').click();
   await page.evaluate(() => window.islandPage.game.step());
+  await page.evaluate(() => window.islandPage.open("editor", "collector"));
   await times(4);
   await page.waitForTimeout(400);
   await page.locator('[data-code="history"]').click();
@@ -480,6 +485,9 @@ const CAMPAIGN_STATES = [
   // Construction: a briefing about placing, and a construction site chosen.
   { mission: "c2-m028", briefing: true },
   { mission: "c2-m030", chosen: "workshop", hints: 1 },
+  // The free level: its briefing, and every program's whole program offered.
+  { mission: "c2-p01", briefing: true },
+  { mission: "c2-p01", hints: 3 },
 ];
 
 // The title page with the campaign saved at mission 6, every mission done so

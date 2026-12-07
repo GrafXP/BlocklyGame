@@ -188,7 +188,12 @@ test("the help offers a start; Starter program goes back to the start block alon
   const blocks = () => island(page, () => window.islandPage.editor().workspace.getAllBlocks(true).filter((b) => !b.isShadow()).map((b) => b.type));
   expect(await blocks()).toEqual(["island_when_started", "robot_go_to", "robot_pick_up"]);
   await page.waitForTimeout(400);
+  const program = await island(page, () => window.islandPage.panel().program);
+  // Apply closes the editor; it opens again on the program as applied.
   await page.locator('[data-code="apply"]').click();
+  await expect.poll(() => island(page, () => window.islandPage.panel())).toBe(null);
+  await island(page, (p) => window.islandPage.open("editor", p), program);
+  await expect(page.locator(".code-title")).toHaveText("Mission 5: Robo 1");
   await expect(page.getByRole("button", { name: "Start from nothing" })).toHaveCount(0);
   await page.getByRole("button", { name: "Starter program" }).click();
   expect(await blocks()).toEqual(["island_when_started"]);
@@ -200,12 +205,12 @@ test("the help offers a start; Starter program goes back to the start block alon
 test("the title page's mission map: stars for the missions done, the one the campaign is at to go on with, the rest locked; with ?dev every one opens on its own", async ({ page }) => {
   await seedCampaign(page, "c2-m005");
   await page.goto("/");
-  await expect(page.locator(".missions .chapter")).toHaveCount(14);
+  await expect(page.locator(".missions .chapter")).toHaveCount(16);
   await expect(page.locator(".missions .chapter-1 h3")).toHaveText("Chapter 1: Hello, Helper!4/5");
   await expect(page.locator(".missions .chapter li.done")).toHaveCount(4);
   await expect(page.locator(".missions .chapter li.done").first()).toContainText("Play again");
   await expect(page.locator(".missions .chapter li.current")).toHaveText(["5Camp Is ReadyYou're here"]);
-  await expect(page.locator(".missions .chapter li.later")).toHaveCount(65);
+  await expect(page.locator(".missions .chapter li.later")).toHaveCount(76);
   await expect(page.locator(".missions .chapter li.later a")).toHaveCount(0);
   await expect(page.locator(".dev-note")).toHaveCount(0);
   await expect(page.locator(".grown-ups")).not.toHaveAttribute("open");
@@ -217,13 +222,58 @@ test("the title page's mission map: stars for the missions done, the one the cam
   await expect(page.locator(".dev-note")).toBeVisible();
   await expect(page.locator(".grown-ups")).toHaveAttribute("open");
   await expect(page.locator(".missions .chapter li.later")).toHaveCount(0);
-  await expect(page.locator(".missions .chapter li.open")).toHaveCount(65);
+  await expect(page.locator(".missions .chapter li.open")).toHaveCount(76);
   await page.locator('.missions .chapter li[value="12"]').getByRole("link", { name: "Try it" }).click();
   await ready(page);
   await expect(page).toHaveURL(/\/replay\?mission=c2-m012&dev$/);
   await expect(page.locator(".mission-chapter")).toHaveText("Chapter 3 · Mission 12");
   await page.getByRole("link", { name: "Home" }).click();
   await expect(page.locator(".home .play")).toHaveText("Mission 5: Camp Is Ready");
+});
+
+test("the free level follows mission 30 with a star on the map: every robot and building's program is blank and any of them can be opened, each has its whole program to see, and its win leads on to mission 31", async ({ page }) => {
+  await seedCampaign(page, "c2-p01");
+  await expect(page.locator(".home .play")).toHaveText("Your Own Factory");
+  await expect(page.locator(".missions .chapter-6 h3")).toHaveText("Chapter 6: Make Room to Grow5/6");
+  const tile = page.locator(".missions .chapter-6 li.current");
+  await expect(tile).toHaveText("Your Own FactoryYou're here");
+  await expect(tile.locator(".tile-n svg")).toBeVisible();
+  await expect(page.locator(".missions .chapter li.current")).toHaveCount(1);
+  await tile.locator("a").click();
+  await opened(page);
+  const briefing = page.locator(".briefing");
+  await expect(briefing.locator(".briefing-chapter")).toHaveText("Chapter 6 · Free level");
+  await expect(briefing.locator(".briefing-goal")).toHaveText("Get five kits into the depot.");
+  await expect(briefing.locator(".goal")).toHaveText(["Depot · Kits: 0 of 5"]);
+  await letsGo(page);
+  const who = ["r1", "r2", "r3", "r4", "sawmill", "workshop"];
+  expect(await island(page, () => window.islandPage.library().programs.map((p) => p.id))).toEqual(who.map((id) => `c2-p01-${id}`));
+  // Any robot or building opens its own program: the child chooses where to start.
+  await page.locator('.tag[data-pick="workshop"]').click();
+  await page.getByRole("button", { name: "Edit program" }).click();
+  await expect(page.locator(".code-title")).toHaveText("Workshop");
+  expect(await island(page, () => window.islandPage.editor().workspace.getAllBlocks(false).map((b) => b.type))).toEqual(["island_when_started"]);
+  expect((await toolbox(page)).Buildings).toEqual(["building_make"]);
+  await expect(page.getByRole("button", { name: "Start from nothing" })).toBeVisible();
+  await island(page, () => window.islandPage.close());
+  await openDrawer(page, "mission");
+  await expect(page.locator(".mission-chapter")).toHaveText("Chapter 6 · Free level");
+  for (let i = 0; i < 3; i++) await page.locator(".mission-hint").click();
+  await expect(page.locator(".hint-buttons button")).toHaveText(["Robo 1", "Robo 2", "Robo 3", "Robo 4", "Sawmill", "Workshop"].map((name) => `Show me the whole program: ${name}`));
+  expect(await solveMission(page)).toBeLessThanOrEqual(1500);
+  await frames(page);
+  const win = page.locator(".win");
+  await expect(win.locator(".win-mission")).toHaveText("Your Own Factory");
+  await expect(win.locator(".win-reward")).toHaveText("Five kits in the depot, and every program was yours!");
+  await win.getByRole("button", { name: "Next mission" }).click();
+  await opened(page);
+  await expect(page.locator(".briefing h2")).toHaveText("A Bucket from the Spring");
+  await letsGo(page);
+  await page.getByRole("link", { name: "Home" }).click();
+  await expect(page.locator(".missions .chapter-6 li.done")).toHaveCount(6);
+  await page.locator(".missions .chapter-6 li").last().getByRole("link", { name: "Play again" }).click();
+  await ready(page);
+  await expect(page.locator(".mission-replay")).toHaveText("You're playing this free level again, from the beginning. The other missions stay as they are.");
 });
 
 test("a mission done before can be played again from its start, and the campaign stays as it was", async ({ page }) => {
@@ -343,4 +393,29 @@ test("in mission 28 the plan starts on the plot that would block the bridge, and
   expect(await island(page, () => window.islandPage.game.world.mission.done)).not.toBeNull();
   await expect(page.locator(".win .win-reward")).toHaveText("The site has a way in! Watch Robo 1 bring the pieces, and the workshop being built.");
   expect(await runUntil(page, (w) => w.entities.find((e) => e.id === "workshop").type === "workshop")).toBeLessThan(1500);
+});
+
+test("part two, the wide island: in mission 80 the rival's programs open to be read, not changed; the camps' shields show; and a plan that attacks with every guard wins", async ({ page }) => {
+  await seedCampaign(page, "c2-m080");
+  await page.goto("/play?dev");
+  await opened(page);
+  const briefing = page.locator(".briefing");
+  await expect(briefing.locator(".briefing-chapter")).toHaveText("Chapter 16 · Mission 80");
+  await expect(briefing.locator(".goal")).toHaveText(["Rival camp fallsKeep Camp standing: its shield mustn't run out."]);
+  await letsGo(page);
+  expect(await island(page, () => [window.islandPage.game.world.terrain.width, window.islandPage.game.world.terrain.height])).toEqual([64, 40]);
+  // The rival's workshop, far in the east: its program to read, with no Apply
+  // and no toolbox.
+  await island(page, () => window.islandPage.select("rival-workshop"));
+  await expect(page.locator(".flyout")).toContainText("The rival's. It runs its own program: you can read it, but not change it.");
+  await page.getByRole("button", { name: "Read program" }).click();
+  await expect(page.locator(".code-rival")).toBeVisible();
+  await expect(page.locator(".code-actions")).toBeHidden();
+  expect(await island(page, () => window.islandPage.editor().workspace.isReadOnly())).toBe(true);
+  await island(page, () => window.islandPage.close());
+  // The camp's shield, segment by segment.
+  await page.locator('.tag[data-pick="camp"]').click();
+  await expect(page.locator(".flyout .shield-segments .segment")).toHaveCount(10);
+  expect(await solveMission(page)).toBeLessThanOrEqual(3000);
+  expect(await island(page, () => window.islandPage.game.world.entities.find((e) => e.id === "rival").shield)).toBe(0);
 });

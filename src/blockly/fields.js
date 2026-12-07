@@ -18,12 +18,15 @@ const contexts = new WeakMap(); // workspace → { world, type }
 // any block is loaded into it.
 export const setChoiceContext = (workspace, context) => contexts.set(workspace, context);
 
-function contextOf(field) {
-  const workspace = field.getSourceBlock()?.workspace;
+// The choice context of `block`'s workspace, or null.
+export function blockContext(block) {
+  const workspace = block?.workspace;
   if (!workspace) return null;
   // A toolbox's blocks are on a workspace of their own, which names the editor's.
   return contexts.get(workspace) ?? (workspace.targetWorkspace && contexts.get(workspace.targetWorkspace)) ?? null;
 }
+
+const contextOf = (field) => blockContext(field.getSourceBlock());
 
 const word = (label) => (typeof label === "string" ? Blockly.utils.parsing.replaceMessageReferences(label) : display(label));
 

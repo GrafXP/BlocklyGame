@@ -1,6 +1,6 @@
 import { startProgram } from "../programming/runtime.js";
 import { cancel } from "./actions.js";
-import { ITEMS, SETTINGS, TYPES, can } from "./entities.js";
+import { ITEMS, SETTINGS, TYPES, can, sideOf } from "./entities.js";
 
 // Which program each robot and building runs (PLAN.md §5). A program is shared
 // by naming it, never by copying it into each entity, so one Apply reaches
@@ -23,14 +23,21 @@ export const roleOf = (world, id) => world.roles.find((r) => r.id === id) ?? nul
 export const defaultFor = (world, type) => world.defaults.find((d) => d.type === type)?.program ?? null;
 
 // The program entity `entity` runs, by the order above, or null. The
-// opponent's robots are on no team of the player's and run no type's program:
-// only their own (SKIRMISH_PLAN.md §7, ownership).
+// opponent's robots and buildings are on no team of the player's and run no
+// type's program: only their own, or a robot its rival team's, a team whose
+// `side` is the opponent's (SKIRMISH_PLAN.md §7, ownership).
 export function programFor(world, entity) {
   if (entity.own) return entity.own;
-  if (entity.side === "opponent") return null;
-  const team = entity.role ? roleOf(world, entity.role)?.program : null;
-  return team ?? defaultFor(world, entity.type);
+  const team = entity.role ? roleOf(world, entity.role) : null;
+  if (sideOf(entity) === "opponent") return team && sideOf(team) === "opponent" ? team.program : null;
+  return (team && sideOf(team) === "player" ? team.program : null) ?? defaultFor(world, entity.type);
 }
+
+// Whether program `id` is the opponent's: one its robots or buildings run as
+// their own, or one of its teams'. The player can read it, but not change it,
+// nor give it to anything of theirs (commands.js).
+export const isTheirs = (world, id) =>
+  id !== null && (world.roles.some((r) => sideOf(r) === "opponent" && r.program === id) || world.entities.some((e) => sideOf(e) === "opponent" && e.own === id));
 
 // The program its team or type gives `entity`: what it runs without its own.
 export function sharedFor(world, entity) {

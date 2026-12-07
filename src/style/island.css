@@ -1226,6 +1226,34 @@
   box-shadow: var(--card-shadow);
 }
 
+/* The editor fills the page below the bar (decided 6 December 2026: on a
+   tablet, half the screen was too little room to edit in), so it has no edge
+   to drag. What's drawn over the world waits behind it till it closes: the
+   world's bubbles, the camera, and the overview and flyout, which would cover
+   its head. The clock stays below it, the width of the page (decided 7
+   December 2026: a program has to be watched as it runs, its blocks lighting
+   up, to see why an If never goes in). */
+.side-panel[data-kind="editor"] {
+  right: var(--edge-r);
+  bottom: calc(var(--edge-b) + var(--dock));
+  max-width: none;
+}
+
+.side-panel[data-kind="editor"] .panel-handle,
+.island-main[data-showing="editor"] > :is(.coach, .overview-drawer, .flyout) {
+  display: none;
+}
+
+/* The camera keeps its place, so the clock stays in the middle. */
+.island-main[data-showing="editor"] .view-tools {
+  visibility: hidden;
+}
+
+.island-main[data-showing="editor"] > .island-tools {
+  left: var(--edge-l);
+  right: var(--edge-r);
+}
+
 .panel-body {
   position: relative;
   flex: 1;
@@ -1381,6 +1409,32 @@
 
 .code-problems:empty {
   display: none;
+}
+
+/* A program of the rival's: to read, not to change. */
+.code-rival {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #ece9f0;
+  color: #3b3540;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.code-rival .icon {
+  flex: none;
+}
+
+.code-actions[hidden] {
+  display: none;
+}
+
+.lib-program.rival .lib-for {
+  color: #3b3540;
 }
 
 .code-actions {

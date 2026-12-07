@@ -305,9 +305,15 @@ test("Versions shows the program's history as a tree; a version goes into the dr
   const history = page.locator(".code-history");
   await expect(history).toBeHidden();
   const times = (n) => island(page, (v) => window.islandPage.editor().workspace.getBlockById("collector-times").getField("NUM").setValue(v), n);
+  // Apply closes the editor; it's opened again, Versions as it was.
   const apply = async () => {
     await page.waitForTimeout(400); // the editor saves its draft
+    const versions = await history.isVisible();
     await page.locator('[data-code="apply"]').click();
+    await expect.poll(() => island(page, () => window.islandPage.panel())).toBe(null);
+    await island(page, () => window.islandPage.open("editor", "collector"));
+    await frames(page);
+    if (versions) await page.locator('[data-code="history"]').click();
   };
   await times(3);
   await apply();

@@ -240,6 +240,18 @@ test("Supply compiles to its building and the places in it, in order; the camp m
   assert.deepEqual(codes(compile(program(supply("s", "station", "moon")), { places: ["station", "farm"] }).errors), ["program.target s-moon"]);
   assert.deepEqual(codes(compile(program(supply("s", "station", "farm")), { type: "camp" }).errors), ["program.cannot s"], "a building doesn't supply");
 
+  // A Needs of what the place hasn't ordered is never true, as of a farm with
+  // room on its shelf and no order (mission 44): a warning, and it still runs.
+  const asks = (place, item, orders) => compile(program(until("u", needs("n", place, item))), { orders });
+  assert.deepEqual(asks("farm", "water", { farm: { water: 1 } }).warnings, []);
+  for (const orders of [{ farm: {} }, { farm: { food: 2 } }]) {
+    const { program: runs, warnings } = asks("farm", "water", orders);
+    assert.deepEqual(warnings, [{ code: "program.noOrder", block: "n", target: "farm", item: "water" }]);
+    assert.notEqual(runs, null);
+  }
+  assert.deepEqual(asks("farm", "water", undefined).warnings, [], "with no world, nothing to warn of");
+  assert.deepEqual(asks("moon", "water", { farm: {} }).warnings, [], "a place that isn't there is the places' check");
+
   const { program: camp } = compile(program(assemble("a", "wood-team")), { type: "camp", places: ["camp"] });
   assert.deepEqual(camp.code[0], { op: "act", block: "a", intent: { type: "make", recipe: "helper", role: "wood-team" } });
   assert.deepEqual(checkProgram(camp), []);
@@ -330,6 +342,8 @@ test("the compiler can report every program code, each with the values the table
     // A number where a place goes, and a place where an item goes.
     program(block("robot_go_to", "gn", { inputs: { PLACE: input(num("n2", 1)) } }), block("robot_pick_up", "cp", { inputs: { ITEM: input(block("value_place", "vp", { fields: { PLACE: "grove" } })) } })),
     program(deep),
+    // A Needs of what the grove hasn't ordered.
+    program(until("n", needs("nd", "grove", "wood"))),
     // Blocks of one's own: a use of none, two of one name, one with two
     // inputs, one using itself through another, and a Set of an input.
     withVariables(
@@ -345,7 +359,7 @@ test("the compiler can report every program code, each with the values the table
     ),
   ];
   const found = bad.flatMap((source) => {
-    const { errors, warnings } = compile(source, { type: "helper", places: ["grove"] });
+    const { errors, warnings } = compile(source, { type: "helper", places: ["grove"], orders: { grove: {} } });
     return [...errors, ...warnings];
   });
   for (const problem of found) {

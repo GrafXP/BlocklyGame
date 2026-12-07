@@ -22,7 +22,7 @@ export { reasonOf, statusOf } from "./status.js";
 // objects, so it saves and loads exactly; robots, buildings and deposits are kept
 // in order of id, and nothing depends on the order of an object's keys.
 //
-//   { sim, content, tick, terrain, nav, serial, programs, roles, defaults, entities, nodes, limit, stall, mission }
+//   { sim, content, tick, terrain, nav, serial, programs, roles, defaults, entities, nodes, limit, rules?, stall, mission }
 //
 // `nav` is the navigation revision, counted up whenever the ways change; `serial`
 // numbers waiting intents in the order they started waiting; `programs` are the
@@ -30,7 +30,9 @@ export { reasonOf, statusOf } from "./status.js";
 // id (src/programming/compiler.js); `roles` and `defaults` are the teams' and
 // the types' programs (bindings.js); `limit` is the most robots the island
 // may have, counting those being made (actions.js, robotsCounted), or null for
-// no limit; `stall` is { since } while nothing can happen (codes.js); `mission`
+// no limit; `rules`, when the island has any, how it differs from the first
+// island's, { spill }: a robot knocked out loses what it carries (combat.js);
+// `stall` is { since } while nothing can happen (codes.js); `mission`
 // is the mission being played, with its goals (objectives.js), or null.
 //
 // An entity (robot or building) is
@@ -74,6 +76,9 @@ export { reasonOf, statusOf } from "./status.js";
 //    something; a building's waits to make are counted.
 // 11: sides and shields: guards, which Guard and Advance, pulses, repair and
 //    reboot; visitors; the workshop makes guards; markers.
+// A new version lets every save of the one before go (src/storage/saves.js), and
+// children have saves of 11: it needs a migration in the same change (PLAN.md
+// §10, “Saves are kept”).
 export const SIM_VERSION = 11;
 
 // Ticks in a second of play at 1× speed. Every duration is a whole number of
@@ -110,7 +115,7 @@ export function createWorld(content) {
     if (!programs.some((p) => p.id === id)) throw new Error(`${content.id}: ${what} runs program ${id}, which there isn't`);
     return id;
   };
-  const roles = (content.roles ?? []).map((r) => ({ id: r.id, name: r.name, program: program(r.program, `team ${r.id}`) }));
+  const roles = (content.roles ?? []).map((r) => ({ id: r.id, name: r.name, program: program(r.program, `team ${r.id}`), ...(r.side === "opponent" && { side: r.side }) }));
   const defaults = (content.defaults ?? []).map((d) => {
     if (!TYPES[d.type] || TYPES[d.type].kind === "node") throw new Error(`${content.id}: a default for "${d.type}", which isn't a robot or building type`);
     return { type: d.type, program: program(d.program, `type ${d.type}`) };
@@ -140,6 +145,7 @@ export function createWorld(content) {
     entities: entities.sort(byId),
     nodes: nodes.sort(byId),
     limit: content.limit ?? null,
+    ...(content.rules && { rules: { ...content.rules } }),
     stall: null,
     mission: content.mission ? createMission(content.mission) : null,
   };

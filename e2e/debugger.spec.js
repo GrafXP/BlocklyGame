@@ -248,16 +248,20 @@ test("a draft being edited never moves the marks of the code that runs; Apply ta
   await island(page, () => window.islandPage.editor().workspace.getBlockById("collector-go-sawmill-place").getField("PLACE").setValue("depot"));
   await expect(apply).toBeEnabled();
 
-  // Apply: waits for the next step.
+  // Apply closes the editor, and waits for the next step.
   const tick = await island(page, () => window.islandPage.game.world.tick);
   await apply.click();
-  await expect(state).toHaveText("Version 2 starts with the next step.");
+  await expect.poll(() => island(page, () => window.islandPage.panel())).toBe(null);
   await expect(page.locator('.row[data-row="r1"] .row-pending')).toHaveAttribute("title", "Version 2 starts with the next step");
   expect(await island(page, () => window.islandPage.game.world.tick)).toBe(tick);
+  await open(page, "editor", "collector");
+  await expect(state).toHaveText("Version 2 starts with the next step.");
   expect(await marked(page)).toEqual({});
+  await island(page, () => window.islandPage.close());
   await page.getByRole("button", { name: "Step", exact: true }).click();
-  await expect(state).toHaveText("Version 2 is running.");
   await expect(page.locator('.row[data-row="r1"] .row-program')).toHaveAttribute("title", "Wood collector, version 2");
+  await open(page, "editor", "collector");
+  await expect(state).toHaveText("Version 2 is running.");
   await expect.poll(() => marked(page)).toEqual({ r1: "editor@collector-forever" });
 
   // Undo changes and Starter program work on the draft only.
@@ -267,13 +271,33 @@ test("a draft being edited never moves the marks of the code that runs; Apply ta
   await expect(state).toHaveText("Version 2 is running.");
 });
 
+test("the clock stays below the editor: Run goes on with the program open, its markers following the robot", async ({ page }) => {
+  await openIsland(page);
+  await open(page, "editor", "collector");
+  const run = page.getByRole("button", { name: "Run" });
+  await expect(run).toBeVisible();
+  await expect(page.getByRole("button", { name: "Step", exact: true })).toBeVisible();
+  await expect(page.locator(".view-tools")).toBeHidden();
+  // Nothing of the editor lies over the clock.
+  const [panel, clock] = await Promise.all([page.locator(".side-panel").boundingBox(), page.locator(".transport").boundingBox()]);
+  expect(panel.y + panel.height).toBeLessThanOrEqual(clock.y);
+  const tick = await island(page, () => window.islandPage.game.world.tick);
+  await run.click();
+  await expect.poll(() => island(page, () => window.islandPage.game.world.tick)).toBeGreaterThan(tick + 5);
+  expect(await island(page, () => window.islandPage.panel()?.kind)).toBe("editor");
+  await expect.poll(async () => Object.keys(await marked(page))).toContain("r1");
+});
+
 test("opening the editor pauses the world; the draft and the panel outlast a change of language", async ({ page }) => {
   await openIsland(page);
   await page.getByRole("button", { name: "Run" }).click();
   await island(page, () => window.islandPage.select("r2"));
   await page.locator(".flyout").getByRole("button", { name: "Edit program" }).click();
   await expect(page.locator(".code-title")).toHaveText("Plank courier");
-  await expect(page.getByRole("button", { name: "Run" })).toBeVisible();
+  // Paused: the editor fills the page, and the world waits behind it.
+  const tick = await island(page, () => window.islandPage.game.world.tick);
+  await page.waitForTimeout(300);
+  expect(await island(page, () => window.islandPage.game.world.tick)).toBe(tick);
   await island(page, () => window.islandPage.editor().workspace.getBlockById("courier-go-site-place").getField("PLACE").setValue("depot"));
   await expect(page.locator(".code-state")).toHaveText("Changed. Apply to run it; until then, version 1 keeps running.");
   await openMenu(page, "settings");

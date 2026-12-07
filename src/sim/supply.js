@@ -1,5 +1,5 @@
 import { reason } from "./codes.js";
-import { ITEMS, TYPES } from "./entities.js";
+import { ITEMS, TYPES, sideOf } from "./entities.js";
 import { available, room } from "./inventory.js";
 import { isAt, thing } from "./things.js";
 
@@ -57,11 +57,13 @@ export function needs(world, to, item) {
 export function planSupply(world, robot, { to, from }) {
   const dest = thing(world, to);
   if (dest?.kind !== "building") return { error: reason("error.target", { target: to }) };
+  if (sideOf(dest) !== robot.side) return { error: reason("error.theirs", { target: to }) };
   const sources = [];
   for (const id of from) {
     const s = thing(world, id);
     if (!s?.access?.length) return { error: reason("error.target", { target: id }) };
     if (s === dest) return { error: reason("error.source", { target: id }) };
+    if (s.kind === "building" && sideOf(s) !== robot.side) return { error: reason("error.theirs", { target: id }) };
     sources.push(s);
   }
   // Shortest first; sort keeps ITEMS' order between two as short.

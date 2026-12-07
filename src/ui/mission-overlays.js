@@ -1,7 +1,7 @@
 import { missionText, t } from "../i18n/index.js";
 import { esc } from "./dom.js";
 import { startFireworks } from "./fireworks.js";
-import { goalsMarkup } from "./mission.js";
+import { chapterLine, goalsMarkup, replayLine } from "./mission.js";
 
 // The mission's two big moments, each a window over the whole island page
 // (PLAN.md §8, Beginner support):
@@ -40,9 +40,9 @@ export function createMissionOverlays(root, bin, { mission, kept, replay = false
     "beforeend",
     `<dialog class="briefing" aria-labelledby="briefing-title">
       <div class="briefing-panel">
-        ${mission.n ? `<p class="briefing-chapter">${esc(t("mission.chapter", { chapter: mission.chapter, n: mission.n }))}</p>` : ""}
+        ${chapterLine(mission) ? `<p class="briefing-chapter">${esc(chapterLine(mission))}</p>` : ""}
         <h2 id="briefing-title">${esc(title)}</h2>
-        ${replay ? `<p class="briefing-replay">${esc(t("mission.replaying", { n: mission.n }))}</p>` : ""}
+        ${replay ? `<p class="briefing-replay">${esc(replayLine(mission))}</p>` : ""}
         <p class="briefing-goal">${esc(missionText(key("goal")))}</p>
         ${has("setup") ? `<p class="briefing-setup">${esc(missionText(key("setup")))}</p>` : ""}
         <ul class="briefing-goals mission-goals" aria-label="${esc(t("mission.goals"))}"></ul>

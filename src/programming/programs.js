@@ -253,11 +253,12 @@ export function resetDraft(library, id, to) {
 
 // The draft of program `id`, compiled for what will run it: `types`, the robot
 // and building types of the entities that do (each checked, since what one can
-// do another may not), and `places`, the ids of the things on the island.
-// Returns compile()'s { program, errors, warnings }, every problem once.
-export function checkDraft(library, id, { types = [], places = null } = {}) {
+// do another may not), `places`, the ids of the things on the island, and
+// `orders`, what each orders (compile()). Returns compile()'s { program,
+// errors, warnings }, every problem once.
+export function checkDraft(library, id, { types = [], places = null, orders = null } = {}) {
   const { draft } = programDoc(library, id);
-  const results = (types.length ? [...new Set(types)] : [null]).map((type) => compile(draft, { ...(type && { type }), ...(places && { places }) }));
+  const results = (types.length ? [...new Set(types)] : [null]).map((type) => compile(draft, { ...(type && { type }), ...(places && { places }), ...(orders && { orders }) }));
   const unique = (lists) => {
     const seen = new Set();
     return lists.flat().filter((p) => {

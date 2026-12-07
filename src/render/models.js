@@ -222,11 +222,12 @@ const SHARED = {
 // basket on its back and a role badge on its front. Faces +Z. `colour`, when
 // given, is its own colour for its badge and antenna, so robots can be told
 // apart. A guard (`kind` "guard") has no basket, and a pulse emitter on its
-// shoulder; a visitor, the opponent's guard, is the same in a dark shell.
-export function createRobot(materials, { colour = null, kind = "helper" } = {}) {
+// shoulder; a visitor, the opponent's guard, is the same in a dark shell, and
+// so is every robot of the rival's (`rival`).
+export function createRobot(materials, { colour = null, kind = "helper", rival = false } = {}) {
   const m = materials;
   const group = named(new THREE.Group(), "robot", ref("entity.robot"));
-  const shell = kind === "visitor" ? m.rival : m.shell;
+  const shell = kind === "visitor" || rival ? m.rival : m.shell;
   const body = mesh(new THREE.BoxGeometry(1.2, 0.9, 1), shell);
   body.position.y = 0.75;
   const head = mesh(new THREE.BoxGeometry(0.95, 0.62, 0.82), shell);

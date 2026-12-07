@@ -25,11 +25,13 @@ import { byId } from "./helpers.js";
 // goal; the gates follow the map, with interim gates for missions not yet
 // built; the toolbox offers what the missions it needs introduced; and each
 // lesson's deliberate mistake fails as the lesson says, while the ways a child
-// may well write it, a Forever among them, pass.
+// may well write it, a Forever among them, pass. The free level after 30, with
+// every program the child's, passes however the work is shared out.
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const mission = (id) => campaignMission(id);
 const ids = (list) => list.map((m) => m.id);
+const MAIN = CAMPAIGN.filter((m) => m.main);
 
 // Mission `id` from its own start, with `programs` ({ id: source }) applied
 // before the first step, as the player would. Returns the world after the
@@ -68,20 +70,28 @@ test("every mission played from its start by its reference solution gives the re
   }
 });
 
-test("its missions are chapters 1–14 so far, the foundation, construction, water, energy, supply, industry and guards, numbered on the main path", () => {
-  assert.deepEqual(ids(CAMPAIGN), Array.from({ length: 70 }, (_, i) => `c2-m${String(i + 1).padStart(3, "0")}`));
+test("its missions are chapters 1–16 so far, the foundation, construction, water, energy, supply, industry and guards, then teams and the rival on the wide island, numbered on the main path, with the free level after 30", () => {
+  assert.deepEqual(ids(MAIN), Array.from({ length: 80 }, (_, i) => `c2-m${String(i + 1).padStart(3, "0")}`));
   assert.deepEqual(
-    CAMPAIGN.map((m) => [m.n, m.chapter, m.main]),
-    Array.from({ length: 70 }, (_, i) => [i + 1, Math.floor(i / 5) + 1, true]),
+    MAIN.map((m) => [m.n, m.chapter, m.main]),
+    Array.from({ length: 80 }, (_, i) => [i + 1, Math.floor(i / 5) + 1, true]),
   );
   assert.deepEqual(
+    MAIN.map((m) => [m.n, m.island ?? "home"]),
+    MAIN.map((m) => [m.n, m.n > 70 ? "wide" : "home"]),
+    "part two is on the wide island",
+  );
+  assert.deepEqual(ids(CAMPAIGN), [...ids(MAIN.slice(0, 30)), "c2-p01", ...ids(MAIN.slice(30))]);
+  const free = mission("c2-p01");
+  assert.deepEqual([free.n, free.chapter, free.main, free.project], [null, 6, false, true]);
+  assert.deepEqual(
     CHAPTERS.map((c) => [c.chapter, ids(c.missions)]),
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((n) => [n, ids(CAMPAIGN.slice((n - 1) * 5, n * 5))]),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((n) => [n, [...ids(MAIN.slice((n - 1) * 5, n * 5)), ...(n === 6 ? ["c2-p01"] : [])]]),
   );
   for (const m of CAMPAIGN) assert.equal(missionById(m.id), m);
   assert.deepEqual(
     CAMPAIGN.filter((m) => m.milestone).map((m) => m.n),
-    [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70],
+    [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80],
   );
   assert.deepEqual(
     CAMPAIGN.filter((m) => m.unlocks).map((m) => [m.n, m.unlocks]),
@@ -92,11 +102,11 @@ test("its missions are chapters 1–14 so far, the foundation, construction, wat
   );
 });
 
-test("the child writes the program: a Build mission's starts with its start block alone; a Repair or Change mission's with a whole program; an Explore mission needs none", () => {
-  const kinds = Object.fromEntries(CAMPAIGN.map((m) => [m.n, m.workspace]));
+test("the child writes the program: a Build mission's starts with its start block alone; a Repair or Change mission's with a whole program; an Explore mission needs none; from 71, the child writes several", () => {
+  const kinds = Object.fromEntries(MAIN.map((m) => [m.n, m.workspace]));
   const other = { 4: "repair", 8: "repair", 9: "change", 10: "repair", 26: "explore", 28: "explore", 29: "repair", 39: "repair", 45: "repair", 49: "repair", 54: "repair", 58: "repair", 66: "explore" };
-  assert.deepEqual(kinds, Object.fromEntries(CAMPAIGN.map((m) => [m.n, other[m.n] ?? "build"])));
-  for (const m of CAMPAIGN) {
+  assert.deepEqual(kinds, Object.fromEntries(MAIN.map((m) => [m.n, other[m.n] ?? "build"])));
+  for (const m of MAIN) {
     if (m.workspace === "explore") {
       assert.equal(m.focus, null, `${m.id} has no focus program`);
       assert.deepEqual(m.reference.programs ?? {}, {}, `${m.id}'s reference writes no program`);
@@ -110,8 +120,24 @@ test("the child writes the program: a Build mission's starts with its start bloc
     assert.equal(tops.length, 1, `${m.id} has one stack: no loose blocks lie ready`);
     assert.equal(tops[0].type, "island_when_started");
     assert.equal(!tops[0].next, m.workspace === "build", `${m.id}: ${m.workspace}`);
-    assert.deepEqual(Object.keys(m.reference.programs), [m.focus], `${m.id}'s reference changes its focus alone`);
+    if (m.n <= 70) {
+      assert.deepEqual(Object.keys(m.reference.programs), [m.focus], `${m.id}'s reference changes its focus alone`);
+      continue;
+    }
+    // Part two: the reference writes the focus, and perhaps others the child
+    // writes too, each starting as its start block alone.
+    const written = Object.keys(m.reference.programs);
+    assert.ok(written.includes(m.focus), `${m.id}'s reference writes its focus`);
+    for (const id of written) {
+      const blocks = m.programs.find((p) => p.id === id)?.source.blocks.blocks;
+      assert.ok(blocks?.length === 1 && blocks[0].type === "island_when_started" && !blocks[0].next, `${m.id}: the child writes ${id} from its start block`);
+    }
   }
+  assert.deepEqual(
+    MAIN.filter((m) => Object.keys(m.reference.programs ?? {}).length > 1).map((m) => m.n),
+    [73, 74, 75, 80],
+    "the missions where the child writes several programs",
+  );
 });
 
 test("every mission stands alone: the island's base and its own setup, nothing of another mission's, the same every time", () => {
@@ -119,11 +145,19 @@ test("every mission stands alone: the island's base and its own setup, nothing o
   for (const m of CAMPAIGN) {
     const { world, library } = missionStart(m);
     assert.deepEqual(checkWorld(world), [], `${m.id}'s start`);
-    assert.deepEqual(things(world), ["camp", "grove", "r1", ...(m.setup.add ?? []), ...(m.setup.plots ?? [])].sort(), `${m.id}: the base and what its setup adds`);
+    // The wide island's base has no robot: its missions add theirs.
+    const base = m.island === "wide" ? ["camp", "grove"] : ["camp", "grove", "r1"];
+    assert.deepEqual(things(world), [...base, ...(m.setup.add ?? []), ...(m.setup.plots ?? [])].sort(), `${m.id}: the base and what its setup adds`);
     assert.deepEqual(ids(library.programs), ids(m.programs).sort(), `${m.id}'s library: its own programs alone`);
-    if (m.focus) assert.ok(world.entities.some((e) => e.own === m.focus), `${m.id}'s focus program is run`);
+    if (m.focus) assert.ok(world.entities.some((e) => e.own === m.focus) || world.roles.some((r) => r.program === m.focus), `${m.id}'s focus program is run, by a robot or building or by a team`);
+    assert.deepEqual([world.terrain.width, world.terrain.height, world.rules], m.island === "wide" ? [64, 40, { spill: true }] : [32, 32, undefined], `${m.id}: its island`);
+    if (m.island === "wide") {
+      assert.deepEqual(copy(world), copy(missionStart(m).world), `${m.id} starts the same every time`);
+      continue;
+    }
     const stream = [20, 21].map((x) => kindOf(world.terrain, cellAt(world.terrain, x, 15)));
-    assert.deepEqual(stream, Array(2).fill(m.n > 15 ? "bridge" : m.n === 15 ? "gap" : "water"), `${m.id}: the stream whole, the bridge planned, or built`);
+    const before = m.main && m.n <= 15;
+    assert.deepEqual(stream, Array(2).fill(!before ? "bridge" : m.n === 15 ? "gap" : "water"), `${m.id}: the stream whole, the bridge planned, or built`);
     assert.equal(!!byId(world, "site"), m.n === 15, `${m.id}: the bridge's construction site is there in mission 15 alone`);
     assert.deepEqual(copy(world), copy(missionStart(m).world), `${m.id} starts the same every time`);
   }
@@ -155,7 +189,7 @@ test("each mission needs the one before it on the main path, and opens once that
 test("a requirement on a mission not built yet stands for the last one built below it, until it's built", () => {
   assert.equal(gateOf("c2-m003"), "c2-m003");
   assert.equal(gateOf("c2-m060"), "c2-m060", "workshops A and B wait for 60, which is built");
-  assert.equal(gateOf("c2-m085"), "c2-m070", "85 isn't built yet: it stands for 70");
+  assert.equal(gateOf("c2-m085"), "c2-m080", "85 isn't built yet: it stands for 80");
   assert.throws(() => gateOf("c2-a01"), /isn't a main-path mission/);
   // A workshop lesson after 60, as the plan has it.
   const lesson = { id: "c2-a01", main: false, requires: ["c2-m060"], blocks: ["variables_set"] };
@@ -183,7 +217,8 @@ test("each mission's toolbox offers what it and the missions it needs introduced
   assert.ok(box("c2-m018").includes("controls_if_else"));
   assert.ok(box("c2-m019").includes("control_wait_until"));
   assert.ok(!box("c2-m025").includes("control_wait_steps"), "Wait N Steps is for experiments, not missions");
-  assert.ok(!box("c2-m025").some((b) => b.startsWith("setting_")), "settings wait for chapter 17");
+  assert.ok(!box("c2-m025").some((b) => b.startsWith("setting_")), "settings wait for chapter 15");
+  assert.ok(box("c2-m072").includes("setting_destination") && !box("c2-m071").some((b) => b.startsWith("setting_")), "and come in mission 72");
 });
 
 // --- Each lesson's mistake fails as the lesson says ---------------------------------------
@@ -393,6 +428,94 @@ test("mission 30: the kit's pieces can't go in before the workshop is built; the
   assert.equal(byId(world, "workshop").type, "workshop", "built");
   assert.equal(world.mission.done, null, "but no kit");
   assert.equal(byId(world, "workshop").pending.reason.code, "wait.item", "the workshop waits for the kit's pieces");
+});
+
+// The free level's programs: `jobs` ({ who: blocks(p) }) as the child's, the
+// sawmill and the workshop making for ever unless `jobs` says otherwise.
+const freeLevel = (jobs) =>
+  Object.fromEntries(
+    Object.entries({ sawmill: (p) => [p.forever(p.make())], workshop: (p) => [p.forever(p.make("kit"))], ...jobs }).map(([who, blocks]) => [`c2-p01-${who}`, write(`c2-p01-${who}`, (p) => p.workspace(p.start(...blocks(p))))]),
+  );
+// A trip for the free level: to `from`, `n` pick-ups of `item`, to `to`, unload.
+const load = (p, from, item, to, n = 2) => [p.go(from), n === 1 ? p.pickUp(item) : p.repeat(n, p.pickUp(item)), p.go(to), p.unload()];
+const wood = (p) => load(p, "grove", "wood", "sawmill");
+const planks = (p) => load(p, "sawmill", "plank", "workshop");
+const stones = (p, n = 2) => load(p, "quarry", "stone", "workshop", n);
+const kits = (p, n = 1) => load(p, "workshop", "kit", "depot", n);
+const forRound = (trips) => (p) => [p.forever(...trips(p))];
+
+test("the free level comes after mission 30 and before 31: the whole economy so far, four robots and two buildings, and every program the start block alone", () => {
+  const m = mission("c2-p01");
+  assert.deepEqual(gatesOf(m), ["c2-m030"]);
+  assert.deepEqual(gatesOf(mission("c2-m031")), ["c2-p01"]);
+  assert.equal(nextMission(mission("c2-m030"), ids(MAIN.slice(0, 29))).id, "c2-p01");
+  assert.equal(nextMission(m, ids(MAIN.slice(0, 30))).id, "c2-m031");
+  assert.equal(nextMission(mission("c2-m040"), ids(MAIN.slice(0, 39))).id, "c2-p01", "a child past it when it came plays it next");
+  assert.equal(nextMission(m, ids(MAIN.slice(0, 40))).id, "c2-m041", "and comes back to where they were");
+  assert.deepEqual(unlockedBlocks(m), unlockedBlocks(mission("c2-m030")), "it brings no new block");
+  const { world, library } = missionStart(m);
+  const runs = Object.fromEntries(world.entities.filter((e) => e.runtime).map((e) => [e.id, e.runtime.program]));
+  assert.deepEqual(runs, { r1: "c2-p01-r1", r2: "c2-p01-r2", r3: "c2-p01-r3", r4: "c2-p01-r4", sawmill: "c2-p01-sawmill", workshop: "c2-p01-workshop" });
+  for (const { id, draft } of library.programs) assert.deepEqual(draft.blocks.blocks.map((b) => [b.type, !!b.next]), [["island_when_started", false]], `${id} is blank`);
+  assert.equal(byId(world, "workshop").type, "workshop", "the workshop stands");
+  assert.deepEqual(world.mission.goals.map((g) => [g.type, g.to, g.item, g.count]), [["delivered", "depot", "kit", 5]], "kits are the most the island makes so far");
+  const box = (type) => blocksIn(toolboxFor([type], { blocks: unlockedBlocks(m) }));
+  assert.ok(box("workshop").includes("building_make") && box("sawmill").includes("control_forever"), "its buildings can be given their jobs");
+  assert.ok(box("helper").includes("robot_pick_up") && !box("helper").includes("robot_supply"), "and its robots theirs, with the blocks of the missions so far");
+});
+
+test("the free level: nothing is done for the child; the authoring rules hold every program to a start block alone, run by someone, written by the reference", () => {
+  const m = mission("c2-p01");
+  assert.equal(playWith("c2-p01").mission.tally.unloads["depot|*|kit"], undefined, "its starters do nothing");
+  const { world } = missionStart(m);
+  assert.deepEqual(missionProblems(m, world), []);
+  const [first, second, ...rest] = m.programs;
+  const given = { ...m, programs: [{ ...first, source: m.reference.programs[first.id] }, second, ...rest] };
+  assert.ok(missionProblems(given, world).includes(`c2-p01: its program ${first.id} holds more than its start block`));
+  const nobody = { ...m, setup: { ...m.setup, run: Object.fromEntries(Object.entries(m.setup.run).filter(([, id]) => id !== second.id)) } };
+  assert.ok(missionProblems(nobody, world).includes(`c2-p01: nothing runs its program ${second.id}`));
+  const { [second.id]: skipped, ...fewer } = m.reference.programs;
+  assert.ok(missionProblems({ ...m, reference: { programs: fewer } }, world).includes(`c2-p01: its reference doesn't write its program ${second.id}`), `${skipped ? "with" : "without"} ${second.id}`);
+});
+
+test("the free level: any way that gets five kits into the depot does it, one robot on each route, for ever or counted, or one robot alone", () => {
+  const forever = playWith("c2-p01", freeLevel({ r1: forRound(wood), r2: forRound(planks), r3: forRound(stones), r4: forRound(kits) }));
+  assert.notEqual(forever.mission.done, null, "each on its route, for ever");
+  assert.equal(byId(forever, "depot").store.items.kit, 5);
+  const pairs = playWith("c2-p01", freeLevel({ r1: forRound(wood), r2: forRound(planks), r3: forRound(stones), r4: forRound((p) => kits(p, 2)) }));
+  assert.notEqual(pairs.mission.done, null, "kits two by two");
+  assert.equal(byId(pairs, "depot").store.items.kit, 6, "which makes it six");
+  const swapped = playWith("c2-p01", freeLevel({ r4: forRound(wood), r3: forRound(planks), r2: forRound(stones), r1: forRound(kits) }));
+  assert.notEqual(swapped.mission.done, null, "whichever robot does which");
+  // A long way round for one robot, so more steps than the level expects.
+  const m = mission("c2-p01");
+  const { world, library } = missionStart(m);
+  const alone = freeLevel({ r1: forRound((p) => [...wood(p), ...planks(p), ...stones(p, 1), ...kits(p)]) });
+  playMission(world, referenceCommands(world, library, { ...m, reference: { programs: alone } }), 12000);
+  assert.notEqual(world.mission.done, null, "one robot alone, one round a kit");
+  assert.deepEqual(world.mission.tally.made["workshop|kit"], 5);
+});
+
+test("the free level: what's left at the workshop doesn't count, a robot can block itself, and the last load of an odd count is one kit", () => {
+  const none = playWith("c2-p01", freeLevel({ r1: forRound(wood), r2: forRound(planks), r3: forRound(stones) }));
+  assert.equal(none.mission.done, null);
+  assert.equal(byId(none, "workshop").store.items.kit, 4, "kits at the workshop aren't in the depot");
+  assert.ok(none.stall);
+  const blocked = playWith("c2-p01", freeLevel({ r1: forRound((p) => [...wood(p), ...planks(p), ...stones(p), ...kits(p)]) }));
+  assert.equal(blocked.mission.done, null, "two stones to unload, and room for one: the same robot brings the planks that would make room");
+  assert.deepEqual(reasonOf(byId(blocked, "r1")), { code: "wait.space", item: "stone", at: "workshop", need: 2, free: 1 });
+  const counted = {
+    sawmill: (p) => [p.repeat(10, p.make())],
+    workshop: (p) => [p.repeat(5, p.make("kit"))],
+    r1: (p) => [p.repeat(5, ...wood(p))],
+    r2: (p) => [p.repeat(5, ...planks(p))],
+    r3: (p) => [p.repeat(3, ...stones(p))],
+  };
+  const short = playWith("c2-p01", freeLevel({ ...counted, r4: (p) => [p.repeat(3, ...kits(p, 2))] }));
+  assert.equal(short.mission.done, null);
+  assert.equal(byId(short, "depot").store.items.kit, 4, "the third trip waits for a sixth kit");
+  assert.deepEqual(reasonOf(byId(short, "r4")), { code: "wait.item", item: "kit", at: "workshop", need: 1, have: 0 });
+  assert.notEqual(playWith("c2-p01", freeLevel({ ...counted, r4: (p) => [p.repeat(5, ...kits(p))] })).mission.done, null, "five trips of one do it");
 });
 
 test("mission 31: water is picked up at the spring; looking for it at the camp waits for water the camp hasn't got", () => {

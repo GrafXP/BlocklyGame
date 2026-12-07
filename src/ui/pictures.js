@@ -37,6 +37,9 @@ const SHAPES = {
   grove: `<path d="M12 3l6 8h-3l4 5H5l4-5H6z"/><path d="M12 16v5" fill="none"/>`,
   camp: `<path d="M12 4L3 20h18z"/><path d="M12 4v16M9 20l3-6 3 6" fill="none"/>`,
   depot: `<path d="M4 9h16v11H4z"/><path d="M4 9l2-4h12l2 4M10 13h4" fill="none"/>`,
+  // The rival's outpost, a watchtower; and a robot of the rival's, eyes crossed out.
+  tower: `<path d="M7.5 21V10h9v11z"/><path d="M6 10V5h2.4v2h2.4V5h2.4v2h2.4V5H18v5z"/><path d="M11 21v-4h2v4" fill="none"/>`,
+  rival: `<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5" fill="none"/><circle cx="12" cy="4" r="1.2"/><path d="M8 11.5l2.5 2.5M10.5 11.5L8 14M13.5 11.5l2.5 2.5M16 11.5l-2.5 2.5" fill="none"/>`,
   place: `<path d="M6 21V4"/><path d="M6 4h12l-3 4 3 4H6" />`,
   basket: `<path d="M3 10h18l-2 10H5z"/><path d="M7 10l3-6M17 10l-3-6M8 14v3M12 14v3M16 14v3" fill="none"/>`,
   // A thought: one for each count a robot is to remember.
@@ -67,13 +70,15 @@ const COLOURS = {
   grove: ["#5fae5a", "#2d6a2a"],
   camp: ["#f1c86b", "#7d5a12"],
   depot: ["#c9a26b", "#6a4b1e"],
+  tower: ["#aab1b9", "#3b3540"],
+  rival: ["#6b6370", "#1f1b24"],
   place: ["#ef6b5b", "#7f2a20"],
   basket: ["#e5c48a", "#7a5a2a"],
   memory: ["#f3b3c8", "#8a2c52"],
 };
 
 // The picture for place `id`, when a goal is to get there.
-export const placePicture = (id) => (["grove", "camp", "depot", "workshop", "smelter", "flag", "crossing"].includes(id) ? id : "place");
+export const placePicture = (id) => ({ rival: "camp", outpost: "tower", nbridge: "crossing", sbridge: "crossing" })[id] ?? (["grove", "camp", "depot", "workshop", "smelter", "flag", "crossing"].includes(id) ? id : "place");
 
 // Picture `name` as SVG markup, `size` CSS pixels square; `there` false draws
 // its outline only.

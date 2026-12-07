@@ -68,6 +68,10 @@ import { isAt, thing } from "./things.js";
 //        once robot `robot` has stopped, a variable of its program holds `count`
 //        (missions 27, 29, 30): whichever variable, so no name is required
 //        (docs/campaign-plan.md: learning evidence without fixed names)
+//   { type: "fallen", at }                     building `at`'s shield is gone (combat.js):
+//        the rival's outpost or camp brought down (docs/campaign-part2.md)
+//   { type: "knocked", count }                 the opponent's robots knocked out, each time
+//        one is, by anyone (the tally keeps these only in a mission that counts them)
 //
 // Every goal has an `id`. An `exact` count is judged once the work is over:
 // when `by` (or for `made`, the building `at`; else every robot and building)
@@ -79,9 +83,12 @@ import { isAt, thing } from "./things.js";
 // on a `made` goal, if building `at` ever waits to make, for an ingredient or
 // room for the batch: it was to start only once it was ready (mission 56).
 // `safe`, a robot, fails it if that robot is ever hit by a pulse: it was to
-// be kept safe (missions 69, 70).
+// be kept safe (missions 69, 70). `hold`, a building with a shield, fails it if
+// that building falls: the player's camp in a battle (chapters 16 on).
 
 const tallied = (world, part, id) => world.mission.tally[part][id] ?? 0;
+// A building with a shield, all of it gone (combat.js).
+const isFallen = (b) => b?.kind === "building" && b.shield === 0;
 
 // Each goal's measure: a number its count is about (1 or 0 for yes or no).
 const MEASURES = {
@@ -120,6 +127,11 @@ const MEASURES = {
     const values = Object.values(thing(world, g.robot)?.runtime?.vars ?? {});
     return values.length ? Math.max(0, ...values) : 0;
   },
+  fallen: (world, g) => (isFallen(thing(world, g.at)) ? 1 : 0),
+  knocked: (world) =>
+    Object.entries(world.mission.tally.knocked ?? {})
+      .filter(([id]) => thing(world, id)?.side === "opponent")
+      .reduce((n, [, times]) => n + times, 0),
 };
 export const GOALS = Object.keys(MEASURES);
 
@@ -128,18 +140,20 @@ const FIELDS = {
   built: [["at"], []],
   placed: [["blueprint"], ["count"]],
   constructed: [["blueprint"], ["count"]],
-  reached: [["robot", "at"], ["hits", "repairs"]],
-  hits: [["by", "count"], []],
+  reached: [["robot", "at"], ["hits", "repairs", "hold"]],
+  hits: [["by", "count"], ["hold"]],
   repaired: [["robot"], ["count"]],
   holds: [["robot", "item"], ["count"]],
-  delivered: [["to", "count"], ["item", "by", "load", "exact", "noWait", "safe"]],
+  delivered: [["to", "count"], ["item", "by", "load", "exact", "noWait", "safe", "hold"]],
   together: [["to", "items"], ["by", "count"]],
   order: [["to", "items"], ["by"]],
   trips: [["by", "count"], ["to", "exact"]],
-  made: [["at", "item", "count"], ["exact", "noWait", "safe"]],
-  assembled: [["at"], ["count"]],
+  made: [["at", "item", "count"], ["exact", "noWait", "safe", "hold"]],
+  assembled: [["at"], ["count", "hold"]],
   steady: [["at", "item", "count", "ticks"], ["after"]],
   remembers: [["robot", "count"], []],
+  fallen: [["at"], ["hold"]],
+  knocked: [["count"], ["hold"]],
 };
 
 const isMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -166,6 +180,7 @@ export function goalProblem(goal) {
   if ("load" in goal && ![1, 2].includes(goal.load)) return `goal ${goal.id} has load ${goal.load}`;
   if (goal.noWait && !goal.by && goal.type !== "made") return `goal ${goal.id} has noWait without by`;
   if ("safe" in goal && !(typeof goal.safe === "string" && goal.safe)) return `goal ${goal.id} keeps ${goal.safe} safe`;
+  if ("hold" in goal && !(typeof goal.hold === "string" && goal.hold && goal.hold !== goal.at)) return `goal ${goal.id} holds ${goal.hold}`;
   for (const key of ["hits", "repairs"]) if (key in goal && !(Number.isInteger(goal[key]) && goal[key] >= 1)) return `goal ${goal.id} has ${key} ${goal[key]}`;
   if (goal.type === "together" && !(Array.isArray(goal.items) && goal.items.length >= 2 && goal.items.every((i) => typeof i === "string" && i))) return `goal ${goal.id} has items ${JSON.stringify(goal.items)}`;
   if (goal.type === "order" && !(isMap(goal.items) && Object.keys(goal.items).length >= 1 && Object.values(goal.items).every((n) => Number.isInteger(n) && n >= 1))) return `goal ${goal.id} has items ${JSON.stringify(goal.items)}`;
@@ -188,7 +203,7 @@ export function createMission({ id, goals, reward = [] }) {
   return {
     id,
     goals: fresh(goals),
-    tally: emptyTally(),
+    tally: { ...emptyTally(), ...(goals.some((g) => g.type === "knocked") && { knocked: {} }) },
     collected: {},
     reward: copy(reward),
     done: null,
@@ -219,6 +234,7 @@ function holds(world, goal, now) {
 }
 
 function fails(world, goal) {
+  if (goal.hold && isFallen(thing(world, goal.hold))) return true;
   if (goal.exact && MEASURES[goal.type](world, goal) > needOf(goal)) return true;
   if (goal.safe && tallied(world, "hurt", goal.safe) > 0) return true;
   return !!goal.noWait && (world.mission.tally.waited[goal.by ?? goal.at] ?? 0) > 0;
@@ -260,7 +276,9 @@ function addUnload(unloads, key, n) {
 // before the world settles it (world.js, phase 2). An unload counts what went
 // into the building, by item and in all, for the robot and for anyone, and an
 // unload of several kinds the kinds it held together; a make what it made, a
-// robot as `helper` or `guard`; a pick-up from a deposit what it took; a
+// robot as `helper` or `guard`; a pick-up from a deposit what the player's
+// robot took (the rival's take from the same deposits, but not from the
+// mission's budget); a
 // repair the robot's repairs. (Pulses that land, and the shield they take, are
 // counted as they land: combat.js, strike.)
 export function recordWork(world, entity) {
@@ -284,7 +302,7 @@ export function recordWork(world, entity) {
   } else if (a.type === "make") {
     const { outputs, assembles } = RECIPES[a.recipe];
     for (const [item, n] of Object.entries(assembles ? { [assembles]: 1 } : outputs)) tally.made[`${entity.id}|${item}`] = (tally.made[`${entity.id}|${item}`] ?? 0) + n;
-  } else if (a.type === "pickUp" && thing(world, a.from)?.kind === "node") {
+  } else if (a.type === "pickUp" && thing(world, a.from)?.kind === "node" && entity.side === "player") {
     const { collected } = world.mission;
     collected[a.item] = (collected[a.item] ?? 0) + 1;
   }

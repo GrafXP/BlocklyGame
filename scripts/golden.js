@@ -1,8 +1,9 @@
 // Records the golden replays test/replay.test.js plays back (PLAN.md §12, after
 // GyroRocket's): each scenario's command log played into a fresh world, with the
 // world's hash every 100 ticks and the whole world at the end. When the
-// simulation changes on purpose, bump SIM_VERSION (src/sim/world.js) and record
-// them again: npm run golden.
+// simulation changes on purpose, bump SIM_VERSION (src/sim/world.js), with a
+// migration for the saves children have (PLAN.md §10, “Saves are kept”), and
+// record them again: npm run golden.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { missionStart, playMission, referenceCommands } from "../src/campaign.js";

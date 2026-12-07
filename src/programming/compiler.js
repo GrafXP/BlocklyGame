@@ -84,6 +84,9 @@ import { nameText, readWorkspace } from "./adapter.js";
 // 2: actions take their place or item from an input, which a setting can fill.
 // (Variables, routines and messages are new blocks: the blocks before them
 // compile as they did.)
+// A new version lets every save of the one before go (src/storage/saves.js), and
+// children have saves of 2: it needs a migration in the same change (PLAN.md
+// §10, “Saves are kept”).
 export const COMPILER_VERSION = 2;
 
 export const LIMITS = {
@@ -142,9 +145,11 @@ const nameKey = (name) => name.toLowerCase();
 
 // Compiles `source`, a workspace's JSON. `context`, when given, is what the
 // program will run on: `type`, a robot or building type (entities.js), whose
-// abilities it's checked against, and `places`, the ids of the things on the
-// island to check places against. Returns { program, errors, warnings }, with
-// `program` null when there are errors.
+// abilities it's checked against, `places`, the ids of the things on the
+// island to check places against, and `orders`, each place's order by its id
+// ({} for one that orders nothing), to warn of a Needs that's never true.
+// Returns { program, errors, warnings }, with `program` null when there are
+// errors.
 export function compile(source, context = {}) {
   const { tree, problem } = readWorkspace(source);
   if (problem) return { program: null, errors: [problem], warnings: [] };
@@ -280,8 +285,15 @@ export function compile(source, context = {}) {
         need("shield", block);
         return { expr: { op: "danger", block }, type: "boolean" };
       // What a building's order still needs, and room for more (src/sim/supply.js).
-      case "sense_needs":
-        return { expr: { op: "needs", block, at: field.place(node, "PLACE"), item: field.choice(node, "ITEM") }, type: "boolean" };
+      // A place whose order has none of the item never needs it: a child who
+      // asks anyway, as of a shelf with room, is told so at the block.
+      case "sense_needs": {
+        const at = field.place(node, "PLACE");
+        const item = field.choice(node, "ITEM");
+        const order = at && context.orders?.[at];
+        if (order && item && !order[item]) warnings.push(reason("program.noOrder", { block, target: at, item }));
+        return { expr: { op: "needs", block, at, item }, type: "boolean" };
+      }
       case "sense_space":
         return { expr: { op: "space", block, at: field.place(node, "PLACE"), item: field.choice(node, "ITEM") }, type: "number" };
       // Whether the building running the program has all a recipe needs, and

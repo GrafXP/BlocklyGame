@@ -1,7 +1,8 @@
 import { checkProgram } from "../programming/runtime.js";
 import { ACTIONS, robotsCounted } from "./actions.js";
 import { fitsSetting, programFor, roleOf } from "./bindings.js";
-import { ITEMS, SETTINGS, SIDES, TYPES } from "./entities.js";
+import { ITEMS, SETTINGS, SIDES, TYPES, sideOf } from "./entities.js";
+import { MAX_BUILDING_SHIELD } from "./content.js";
 import { INBOX_SIZE, MESSAGES, queued } from "./messages.js";
 import { walkable } from "./navigation.js";
 import { GOALS, goalProblem } from "./objectives.js";
@@ -74,11 +75,16 @@ export function checkWorld(world) {
   }
 
   // Sides and shields (combat.js): every robot is on a side, with no more
-  // shield than a whole one, and none only while it reboots; a pulse is at a
-  // robot of the other side.
+  // shield than a whole one, and none only while it reboots; a building is the
+  // player's, or says it's the opponent's, and has a shield only with its
+  // whole one; a pulse is at a robot or building of the other side.
   for (const e of world.entities) {
     if (e.kind !== "robot") {
-      if ("side" in e || "shield" in e) fail(`${e.id} is a building with a side or a shield`);
+      if ("side" in e && e.side !== "opponent") fail(`${e.id} is a building on side ${e.side}`);
+      if ("shield" in e || "shieldMax" in e) {
+        const max = e.shieldMax;
+        if (!(Number.isInteger(max) && max >= 1 && max <= MAX_BUILDING_SHIELD && Number.isInteger(e.shield) && e.shield >= 0 && e.shield <= max)) fail(`${e.id}'s shield is ${e.shield} of ${max}`);
+      }
       continue;
     }
     if (!SIDES.includes(e.side)) fail(`${e.id} is on side ${e.side}`);
@@ -86,7 +92,7 @@ export function checkWorld(world) {
     else if ((e.shield === 0) !== (e.action?.type === "reboot")) fail(`${e.id} has a shield of ${e.shield}, ${e.action?.type === "reboot" ? "" : "not "}rebooting`);
     if (e.action?.type === "fire") {
       const target = world.entities.find((it) => it.id === e.action.at);
-      if (target?.kind !== "robot" || target.side === e.side) fail(`${e.id} fires at ${e.action.at}`);
+      if (!target || (target.kind === "building" && !("shield" in target)) || sideOf(target) === e.side) fail(`${e.id} fires at ${e.action.at}`);
     }
   }
 
@@ -95,7 +101,9 @@ export function checkWorld(world) {
   // items a building can hold; a plan is a robot's, with its steps, an idle
   // one only while it waits its moment, and a robot with a plan never failed.
   if (world.limit !== null && !(Number.isInteger(world.limit) && world.limit >= 1)) fail(`limit ${world.limit}`);
-  else if (world.limit !== null && robotsCounted(world) > world.limit) fail(`${robotsCounted(world)} robots, over the limit of ${world.limit}`);
+  else if (world.limit !== null) {
+    for (const side of SIDES) if (robotsCounted(world, side) > world.limit) fail(`${robotsCounted(world, side)} robots of ${side}, over the limit of ${world.limit}`);
+  }
   for (const e of world.entities) {
     if ("order" in e && (e.kind !== "building" || !isMap(e.order) || !Object.entries(e.order).every(([item, n]) => ITEMS.includes(item) && Number.isInteger(n) && n >= 1 && n <= (e.store.caps?.[item] ?? 0)))) {
       fail(`${e.id} orders ${JSON.stringify(e.order)}`);
@@ -142,6 +150,7 @@ export function checkWorld(world) {
     world.roles.forEach((r, i) => {
       if (typeof r?.id !== "string" || (i && !(world.roles[i - 1].id < r.id))) fail(`roles out of order at ${r?.id}`);
       if (!isName(r?.name)) fail(`team ${r?.id} has no name`);
+      if (r && "side" in r && r.side !== "opponent") fail(`team ${r.id} is on side ${r.side}`);
       if (!known(r?.program)) fail(`team ${r?.id} runs ${r?.program}, which there isn't`);
     });
     world.defaults.forEach((d, i) => {
@@ -153,6 +162,7 @@ export function checkWorld(world) {
       if (!isName(e.name)) fail(`${e.id} has no name`);
       if (e.kind === "robot") {
         if (e.role !== null && !roleOf(world, e.role)) fail(`${e.id} is on team ${e.role}, which there isn't`);
+        else if (e.role !== null && sideOf(roleOf(world, e.role)) !== e.side) fail(`${e.id} is on team ${e.role}, of the other side`);
         if (!e.settings || Object.keys(e.settings).sort().join() !== Object.keys(SETTINGS).sort().join()) fail(`${e.id} has settings ${JSON.stringify(e.settings)}`);
         else for (const [slot, value] of Object.entries(e.settings)) if (!fitsSetting(world, slot, value)) fail(`${e.id}'s ${slot} is ${value}`);
       } else if ("role" in e || "settings" in e) fail(`${e.id} is a building with a team or settings`);
@@ -216,6 +226,7 @@ function checkMission(world, fail) {
   }
   const { tally, collected } = mission;
   if (!isMap(tally) || ["unloads", "together", "made", "waited", "hits", "hurt", "repairs"].some((part) => !isMap(tally[part])) || !isMap(collected)) fail("the mission's tally isn't one");
+  else if ("knocked" in tally && !isMap(tally.knocked)) fail("the mission's tally of robots knocked out isn't one");
   const allMet = mission.goals.every((g) => g?.done !== null);
   if (mission.done === null) {
     if (allMet) fail("every goal is met, but the mission isn't done");

@@ -374,7 +374,7 @@ function islandPage(el, key, { mission: asked = null } = {}) {
     if (pick) select(pick.closest(".row-head") && pick.dataset.pick === selected ? null : pick.dataset.pick);
     else if (act === "close") select(null);
     else if (act === "edit") editFor(selected);
-    else if (panelAct === "close") closePanel();
+    else if (panelAct === "close") leavePanel();
     else if (panelAct === "together") (panel?.kind === "together" ? closePanel() : openPanel({ kind: "together" }));
     else if (panelAct === "library") (panel?.kind === "library" ? closePanel() : openPanel({ kind: "library" }));
   });
@@ -655,7 +655,9 @@ function islandPage(el, key, { mission: asked = null } = {}) {
     else go(`/${location.search}`);
   }
 
-  // --- The panel on the left: the editor, or every program together ---------
+  // --- The panel on the left: the editor, every program together, or the library
+  // The editor fills the page below the bar (PLAN.md §5), over the world and
+  // what's drawn on it; the others take the width the player drags them to.
   const sidePanel = $(".side-panel");
   const panelBody = $(".panel-body");
   let panel = null; // { kind, program?, view }
@@ -673,14 +675,20 @@ function islandPage(el, key, { mission: asked = null } = {}) {
     const onPick = (id) => select(id);
     const pane =
       want.kind === "editor"
-        ? openEditor(panelBody, { blockly, markers, programId: want.program, onPick })
+        ? openEditor(panelBody, { blockly, markers, programId: want.program, onPick, onApplied: leavePanel })
         : want.kind === "library"
-          ? createLibraryPanel(panelBody, { onEdit: (program) => openPanel({ kind: "editor", program }) })
+          ? createLibraryPanel(panelBody, { onEdit: (program) => openPanel({ kind: "editor", program, back: "library" }) })
           : createTogether(panelBody, { blockly, markers, onPick });
     panel = { ...want, view: pane };
     kept.panel = want;
-    showPanelState();
+    applyWidth();
     refresh();
+  }
+  // The editor fills the page, and goes once its program is applied or it's
+  // closed: back to the library if it was opened from there.
+  function leavePanel() {
+    if (panel?.back) openPanel({ kind: panel.back });
+    else closePanel();
   }
   function closePanel(forget = true) {
     if (forget) opening++;
@@ -704,6 +712,7 @@ function islandPage(el, key, { mission: asked = null } = {}) {
   }
 
   function showPanelState() {
+    main.dataset.showing = panel?.kind ?? ""; // not data-panel: that names the bar's panel buttons
     $('[data-panel="together"]').setAttribute("aria-pressed", String(panel?.kind === "together"));
     $('[data-panel="library"]')?.setAttribute("aria-pressed", String(panel?.kind === "library"));
     main.style.setProperty("--side", panel ? `${sidePanel.offsetLeft + sidePanel.offsetWidth}px` : "0px");
@@ -744,7 +753,7 @@ function islandPage(el, key, { mission: asked = null } = {}) {
     applyWidth();
   };
   const applyWidth = () => {
-    sidePanel.style.width = `max(${MIN_PANEL}px, ${kept.panelWidth * 100}%)`;
+    sidePanel.style.width = panel?.kind === "editor" ? "" : `max(${MIN_PANEL}px, ${kept.panelWidth * 100}%)`;
     showPanelState();
   };
   let resizing = false;
@@ -924,6 +933,8 @@ function islandPage(el, key, { mission: asked = null } = {}) {
       editor: () => (panel?.kind === "editor" ? panel.view.editor : null),
       markers: () => panel?.view.markerRects() ?? [],
       badges: () => panel?.view.badges() ?? [],
+      explained: () => panel?.view.explained?.() ?? null,
+      explain: (id) => panel?.view.explain?.(id),
       panels: () => (panel?.kind === "together" ? panel.view.panels() : []),
       camera: () => view.camera,
       quality: () => view.quality,

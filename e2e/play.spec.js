@@ -89,8 +89,9 @@ function nodeHash(ticks) {
 async function fixPrograms(page) {
   await open(page, "editor", "courier");
   await island(page, () => window.islandPage.editor().workspace.getBlockById("courier-go-depot-place").getField("PLACE").setValue("site"));
+  // Apply closes the editor.
   await page.locator('[data-code="apply"]').click();
-  await expect(page.locator(".code-state")).toHaveText(/Version 2 starts with the next step|Version 2 is running/);
+  await expect.poll(() => island(page, () => window.islandPage.panel())).toBe(null);
   await open(page, "editor", "bridge");
   // Dragged by its words (its left end is the warning that it won't run) to
   // just under the start block, where it snaps on.
@@ -110,8 +111,9 @@ async function fixPrograms(page) {
   await page.mouse.up();
   await expect.poll(() => island(page, () => window.islandPage.editor().workspace.getBlockById("bridge-start").getNextBlock()?.id ?? null)).toBe("bridge-build");
   await page.locator('[data-code="apply"]').click();
-  await expect(page.locator(".code-state")).toHaveText(/Version 2/);
-  await island(page, () => window.islandPage.close());
+  await expect.poll(() => island(page, () => window.islandPage.panel())).toBe(null);
+  const revisions = await island(page, () => window.islandPage.peek().programs.filter((p) => ["courier", "bridge"].includes(p.id)).map((p) => p.revision));
+  expect(revisions).toEqual([2, 2]);
 }
 
 test("the mission's card says the goal, and each Step moves and highlights all four programs together", async ({ page }) => {
@@ -253,9 +255,11 @@ test("Robo 3's program can be edited before it runs, and applying it starts Robo
   await island(page, () => window.islandPage.editor().workspace.getBlockById("stones-go-depot-place").getField("PLACE").setValue("camp"));
   await expect(page.locator(".code-state")).toHaveText("Changed. Apply to start it.");
   await page.locator('[data-code="apply"]').click();
+  await expect.poll(() => island(page, () => window.islandPage.panel())).toBe(null);
   await page.getByRole("button", { name: "Step", exact: true }).click();
   await expect(page.locator('.row[data-row="r3"] .row-program')).toHaveAttribute("title", "Stone carrier, version 2");
   await expect(page.locator('.row[data-row="r3"] .state')).not.toHaveText("Stopped");
+  await page.locator(".flyout").getByRole("button", { name: "Edit program" }).click();
   await expect(page.locator(".code-state")).toHaveText("Version 2 is running.");
 });
 

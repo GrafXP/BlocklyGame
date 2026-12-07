@@ -46,7 +46,7 @@ export default {
   // A guard's. %2: a place, from PLACE_*. Advance goes a few steps toward the
   // place, or sends a pulse at an opponent near, then lets the next block run.
   ROBOT_ADVANCE: "%1 advance toward %2",
-  ROBOT_ADVANCE_TOOLTIP: "Go a few steps toward the place, or send a pulse at an opponent near. Then the next block runs.",
+  ROBOT_ADVANCE_TOOLTIP: "Go a few steps toward the place, or send a pulse at an opponent near, or else at a rival building near that has a shield. Then the next block runs.",
   // %2: a place, from PLACE_*. Guard stays at the place and sends pulses at
   // opponents near it; it doesn't chase them.
   ROBOT_GUARD: "%1 guard %2",
@@ -92,6 +92,10 @@ export default {
   // a second row of its own. No picture.
   SENSE_NEEDS: "%1 needs",
   SENSE_NEEDS_TOOLTIP: "True while this building's order still needs some of this, counting what's on its way.",
+  // Under the item, in the editor: the building's order of it (%1, a number),
+  // or that it has none, so the block is never true.
+  SENSE_NEEDS_ORDER: "order: %1",
+  SENSE_NEEDS_NO_ORDER: "no order",
   // A value: how many more of item %1 a building has room for. No picture. Its
   // second row: %1, the building.
   SENSE_SPACE: "space for %1",
@@ -144,6 +148,17 @@ export default {
   PLACE_FLAG: "flag",
   PLACE_CROSSING: "crossing",
   PLACE_LANDING: "landing",
+  // The wide island's places: the west ends of the north and south bridges,
+  // the middle mine, the rival's outpost (a tower), and the rival's own.
+  PLACE_NBRIDGE: "north bridge",
+  PLACE_SBRIDGE: "south bridge",
+  PLACE_MIDMINE: "middle mine",
+  PLACE_OUTPOST: "outpost",
+  PLACE_RIVAL: "rival camp",
+  PLACE_RIVALSAWMILL: "rival sawmill",
+  PLACE_RIVALWORKSHOP: "rival workshop",
+  PLACE_RIVALGROVE: "east grove",
+  PLACE_RIVALMINE: "east mine",
   ITEM_WOOD: "wood",
   ITEM_STONE: "stone",
   ITEM_WATER: "water",

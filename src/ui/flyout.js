@@ -45,7 +45,7 @@ export function createFlyout(el) {
       }
       const entry = entryIn(snapshot, selected);
       draw("title", `${identityMark(world, it.id)}<h2 id="flyout-title">${esc(display(it.name))}</h2>` + (entry ? stateMark(entry.state) : ""));
-      draw("actions", detailsActions(entry, { make }));
+      draw("actions", detailsActions(entry, { make, theirs: it.side === "opponent" }));
       draw("setup", setup(selected));
       draw("details", detailsHtml(world, selected, entry, words));
     },

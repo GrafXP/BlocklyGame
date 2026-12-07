@@ -1,7 +1,7 @@
 import { reason } from "./codes.js";
-import { AREA, RANGE, REPAIR_TICKS, SEGMENT, WATCH_TICKS, foesNear, homeOf, nearPlace } from "./combat.js";
+import { AREA, RANGE, REPAIR_TICKS, SEGMENT, WATCH_TICKS, buildingsNear, foesNear, homeOf, nearPlace } from "./combat.js";
 import { insertById, makeThing } from "./content.js";
-import { ITEMS, can, typeOf } from "./entities.js";
+import { ITEMS, can, sideOf, typeOf } from "./entities.js";
 import { available, reserve, release, room, settle } from "./inventory.js";
 import { INBOX_SIZE, deliver, queued } from "./messages.js";
 import { findPath } from "./navigation.js";
@@ -55,18 +55,19 @@ const STARTS = {
     return { action: action("move", now, (path.length - 1) * perCell, { target, path, perCell, nav: world.nav }) };
   },
 
-  // One `item` from whatever here has it: a building that stores it, or a
-  // deposit that yields it. Taking from a deposit takes longer.
+  // One `item` from whatever here has it: a building of the robot's side that
+  // stores it, or a deposit that yields it. Taking from a deposit takes longer.
   pickUp(world, robot, { item }, now) {
-    const from = thingAt(world, robot.cell, (t) => offers(t, item));
-    if (!from) return { error: reason("error.notHere", { action: "pickUp" }) };
+    const from = thingAt(world, robot.cell, (t) => offers(t, item) && usable(robot, t));
+    if (!from) return { error: theirsHere(world, robot, (t) => offers(t, item)) ?? reason("error.notHere", { action: "pickUp" }) };
     return take(world, robot, from, item, now, typeOf(robot).pickUpTicks[from.kind]);
   },
 
-  // Everything in the basket goes into the building here, or nothing does.
+  // Everything in the basket goes into the building of the robot's side here,
+  // or nothing does.
   unload(world, robot, intent, now) {
-    const building = thingAt(world, robot.cell, (t) => t.kind === "building");
-    if (!building) return { error: reason("error.notHere", { action: "unload" }) };
+    const building = thingAt(world, robot.cell, (t) => t.kind === "building" && usable(robot, t));
+    if (!building) return { error: theirsHere(world, robot, (t) => t.kind === "building") ?? reason("error.notHere", { action: "unload" }) };
     const items = ITEMS.filter((item) => robot.store.items[item]);
     for (const item of items) {
       const need = robot.store.items[item];
@@ -80,16 +81,17 @@ const STARTS = {
     return { action: action("unload", now, typeOf(robot).unloadTicks, { to: building.id, holds }) };
   },
 
-  // A recipe that makes a robot also needs a team for it, and room under the
-  // island's robot limit (world.limit): it holds a place there while it works.
+  // A recipe that makes a robot also needs a team for it, of the building's
+  // side, and room under the island's robot limit (world.limit) for that side:
+  // it holds a place there while it works.
   make(world, building, { recipe, role }, now) {
     const r = RECIPES[recipe];
     const wrong = r?.builds && (building.blueprint !== r.builds || building.built);
     if (!r || !typeOf(building).recipes?.includes(recipe) || wrong) return { error: reason("error.cannot", { action: "make" }) };
-    if (r.assembles && !world.roles.some((t) => t.id === role)) return { error: reason("error.team", { team: role ?? "" }) };
+    if (r.assembles && !world.roles.some((t) => t.id === role && sideOf(t) === sideOf(building))) return { error: reason("error.team", { team: role ?? "" }) };
     const short = shortOf(building, r);
     if (short) return { wait: short };
-    if (r.assembles && world.limit !== null && robotsCounted(world) >= world.limit) return { wait: reason("wait.limit", { limit: world.limit }) };
+    if (r.assembles && world.limit !== null && robotsCounted(world, sideOf(building)) >= world.limit) return { wait: reason("wait.limit", { limit: world.limit }) };
     const holds = [
       ...Object.entries(r.inputs).map(([item, n]) => reserve(world, building.id, "out", item, n)),
       ...Object.entries(r.outputs).map(([item, n]) => reserve(world, building.id, "in", item, n)),
@@ -115,13 +117,15 @@ const STARTS = {
     return { action: action("wait", now, Math.trunc(steps) || 1, {}) };
   },
 
-  // Advance toward a place: a pulse at the nearest opponent in RANGE; else,
-  // there, a watch; else a few cells of the way (combat.js).
+  // Advance toward a place: a pulse at the nearest opponent in RANGE, or with
+  // none, at the nearest building of the other side in RANGE that has a shield
+  // left; else, there, a watch; else a few cells of the way (combat.js).
   advance(world, robot, { target }, now) {
     const place = thing(world, target);
     if (!place?.access) return { error: reason("error.target", { target }) };
     const [foe] = foesNear(world, robot, RANGE);
-    if (foe) return { action: action("fire", now, typeOf(robot).fireTicks, { at: foe.id }) };
+    const [wall] = foe ? [] : buildingsNear(world, robot, RANGE);
+    if (foe ?? wall) return { action: action("fire", now, typeOf(robot).fireTicks, { at: (foe ?? wall).id }) };
     return stepToward(world, robot, place, now);
   },
 
@@ -190,11 +194,23 @@ export function shortOf(building, r) {
   return null;
 }
 
-// The robots counted against the island's limit: the player's there are,
-// rebooting or not, and those a building is making. The opponent's visitors
-// aren't counted.
-export const robotsCounted = (world) =>
-  world.entities.filter((e) => e.kind === "robot" && e.side === "player").length + world.entities.filter((e) => e.action?.type === "make" && RECIPES[e.action.recipe].assembles).length;
+// The robots of side `side` counted against the island's limit, which each
+// side has: those there are, rebooting or not, and those its buildings are
+// making. The opponent's visitors count for the opponent.
+export const robotsCounted = (world, side = "player") =>
+  world.entities.filter((e) => e.kind === "robot" && e.side === side).length +
+  world.entities.filter((e) => e.action?.type === "make" && RECIPES[e.action.recipe].assembles && sideOf(e) === side).length;
+
+// Whether robot `robot` can take from, or unload into, `t`: a deposit, which
+// is nobody's, or a building of its own side.
+const usable = (robot, t) => t.kind === "node" || sideOf(t) === robot.side;
+
+// The reason robot `robot` can't use what's here, when it's the other side's
+// building that `fits`; else null.
+function theirsHere(world, robot, fits) {
+  const t = thingAt(world, robot.cell, fits);
+  return t && !usable(robot, t) ? reason("error.theirs", { target: t.id }) : null;
+}
 
 // One `item` from `from` into the robot's basket.
 function take(world, robot, from, item, now, ticks) {
@@ -263,18 +279,20 @@ export function finish(world, entity) {
 
 // A new robot of type `type`, made by `building` for team `role`: a helper,
 // Robo n, or a guard, Guard n, the first number no robot of its kind has, at
-// the building's first front cell no robot stands on (or its first), the
-// player's, with its shield whole, nothing chosen in its settings and an empty
-// basket.
+// the building's first front cell no robot stands on (or its first), of the
+// building's side, with its shield whole, nothing chosen in its settings and
+// an empty basket. The rival's robots, helpers or guards, are Rival n.
 const NEW_ROBOTS = { helper: { prefix: "r", key: "entity.robo" }, guard: { prefix: "g", key: "entity.guard" } };
+const NEW_RIVAL = { prefix: "x", key: "entity.rival" };
 function assemble(world, building, type, role) {
-  const { prefix, key } = NEW_ROBOTS[type];
+  const side = sideOf(building);
+  const { prefix, key } = side === "opponent" ? NEW_RIVAL : NEW_ROBOTS[type];
   let n = 1;
   while (thing(world, `${prefix}${n}`)) n++;
   const taken = new Set(world.entities.filter((e) => e.kind === "robot").map((e) => e.cell));
   const cell = building.access.find((c) => !taken.has(c)) ?? building.access[0];
   const { width } = world.terrain;
-  const robot = makeThing(world.terrain, { id: `${prefix}${n}`, type, name: { key, params: { n } }, cell: [cell % width, Math.floor(cell / width)], role });
+  const robot = makeThing(world.terrain, { id: `${prefix}${n}`, type, name: { key, params: { n } }, cell: [cell % width, Math.floor(cell / width)], role, ...(side !== "player" && { side }) });
   insertById(world.entities, robot);
   return robot;
 }

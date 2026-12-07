@@ -52,6 +52,17 @@ export const PLACES = [
   ["%{BKY_PLACE_FLAG}", "flag"],
   ["%{BKY_PLACE_CROSSING}", "crossing"],
   ["%{BKY_PLACE_LANDING}", "landing"],
+  // The wide island's (src/content/missions/wide.js): the bridges' west ends,
+  // the middle mine, and the rival's places.
+  ["%{BKY_PLACE_NBRIDGE}", "nbridge"],
+  ["%{BKY_PLACE_SBRIDGE}", "sbridge"],
+  ["%{BKY_PLACE_MIDMINE}", "midmine"],
+  ["%{BKY_PLACE_OUTPOST}", "outpost"],
+  ["%{BKY_PLACE_RIVAL}", "rival"],
+  ["%{BKY_PLACE_RIVALSAWMILL}", "rival-sawmill"],
+  ["%{BKY_PLACE_RIVALWORKSHOP}", "rival-workshop"],
+  ["%{BKY_PLACE_RIVALGROVE}", "rival-grove"],
+  ["%{BKY_PLACE_RIVALMINE}", "rival-mine"],
 ];
 // Every item (src/sim/entities.js, ITEMS), as dropdowns list them: what's
 // found, then what's made. On an island, a dropdown offers only those found or
@@ -106,7 +117,7 @@ export const RECIPIENTS = [
   ["%{BKY_ROBO_1}", "r1"],
   ["%{BKY_ROBO_2}", "r2"],
   ["%{BKY_ROBO_3}", "r3"],
-  ...PLACES.filter(([, id]) => !["grove", "quarry", "spring", "berries", "mine", "flag", "crossing", "landing"].includes(id)),
+  ...PLACES.filter(([, id]) => !["grove", "quarry", "spring", "berries", "mine", "flag", "crossing", "landing", "nbridge", "sbridge", "midmine", "rival-grove", "rival-mine"].includes(id)),
 ];
 
 // The value block each action's input starts with, as its shadow: the input's
@@ -324,6 +335,9 @@ export const BLOCKS = [
     output: "Boolean",
     style: "sensing_blocks",
     tooltip: "%{BKY_SENSE_NEEDS_TOOLTIP}",
+    // A third row, under the item: the building's order of it, or none
+    // (src/blockly/notes.js).
+    extensions: ["order_note"],
   },
   {
     type: "sense_space",

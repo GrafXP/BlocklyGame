@@ -18,7 +18,7 @@ export function amounts(counts) {
 // The name of thing `id`, or the id itself when there's no such thing (a program
 // can name one that isn't there).
 export function placeName(world, id) {
-  const found = thing(world, id);
+  const found = world ? thing(world, id) : null;
   return found ? display(found.name) : id;
 }
 
@@ -34,7 +34,7 @@ export function teamName(world, id) {
 export const messageWords = (message) => (hasMessage(`message.${message}`) ? t(`message.${message}`) : message);
 
 // A reason (codes.js) in words. The compiler's codes (program.*) need no world:
-// describeReason(null, problem).
+// describeReason(null, problem), though with one a place has its name.
 export function describeReason(world, reason) {
   switch (reason.code) {
     case "wait.item":
@@ -49,6 +49,7 @@ export function describeReason(world, reason) {
       return t("wait.mailbox", { name: placeName(world, reason.to) });
     case "error.recipient":
     case "error.source":
+    case "error.theirs":
       return t(reason.code, { target: placeName(world, reason.target) });
     case "error.team":
       return t(reason.code, { team: teamName(world, reason.team) });
@@ -58,6 +59,8 @@ export function describeReason(world, reason) {
       return t(reason.code, { place: placeName(world, reason.to) });
     case "supply.none":
       return t(reason.code, { item: t(`item.${reason.item}`), place: placeName(world, reason.to) });
+    case "program.noOrder":
+      return t(reason.code, { item: t(`item.${reason.item}`), place: placeName(world, reason.target) });
     case "error.cannot":
     case "error.notHere":
     case "program.cannot":

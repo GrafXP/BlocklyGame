@@ -30,6 +30,8 @@ test("every code the simulation reports has a message, and its words fill every 
   assert.equal(describeReason(world, { code: "error.cannot", action: "basket", block: "b1" }), "Can't do this: Look in the basket");
   assert.equal(describeReason(world, { code: "program.whole", block: "b1", min: 1, max: 99999 }), "Use a whole number from 1 to 99,999.");
   assert.equal(describeReason(world, { code: "wait.until", block: "b1" }), "Waiting until its condition is true");
+  assert.equal(describeReason(world, { code: "program.noOrder", block: "b1", target: "camp", item: "water" }), "No order for Water at Camp, so this is never true.");
+  assert.equal(describeReason(null, { code: "program.noOrder", block: "b1", target: "farm", item: "water" }), "No order for Water at farm, so this is never true.", "with no world, the place's id");
 });
 
 test("every item, action, state and thing built has words", () => {
